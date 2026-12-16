@@ -2272,7 +2272,7 @@
       }
     }
 
-    // ==================== 3. Web Audio 合成音效器 ====================
+    // ==================== 5. Web Audio 合成音效器 ====================
     const SoundEngine = {
       ctx: null,
       ensureContext() {
@@ -2386,7 +2386,7 @@
       }
     };
 
-    // ==================== 4. 界面渲染与多层景深舞台控制 ====================
+    // ==================== 6. 界面渲染与多层景深舞台控制 ====================
     function getCurrentDest() {
       return DESTINATIONS.find(d => d.id === state.currentDestId) || DESTINATIONS[0];
     }
@@ -2582,7 +2582,7 @@
       }, 2500);
     }
 
-    // ==================== 5. 核心玩法循环：漫步探索与视差滚动联动 ====================
+    // ==================== 7. 核心玩法循环：漫步探索与视差滚动联动 ====================
     function hasOpenModal() {
       return ['modal-map', 'modal-postcard', 'modal-event', 'modal-collection'].some(id => {
         const el = document.getElementById(id);
@@ -2623,9 +2623,9 @@
 
       feastBtn.disabled = alreadyFullFood || noCoinsForFeast;
       if (state.energy === 0 && state.coins === 0) {
-        feastBtn.title = '金币不足 12 枚：请先点击【草地打盹】免费恢复体力再去探险赚金币';
+        feastBtn.title = `金币不足 12 枚：请先点击【草地打盹】恢复体力（+${NAP_ENERGY_GAIN}⚡，耗 1 时段并心情 -${NAP_MOOD_COST}）再去探险赚金币`;
       } else if (noCoinsForFeast) {
-        feastBtn.title = `金币不足 12 枚（当前 ${state.coins}），建议先免费草地打盹再去漫步`;
+        feastBtn.title = `金币不足 12 枚（当前 ${state.coins}），建议先点击【草地打盹】恢复体力再去漫步`;
       } else if (alreadyFullFood) {
         feastBtn.title = '体力和心情均已满分';
       } else {
@@ -3051,9 +3051,9 @@
       if (state.coins < 12) {
         SoundEngine.play('click');
         if (state.energy === 0 && state.coins === 0) {
-          showToast('🪙 金币为 0 暂不能买美食！点击【草地打盹】免费恢复 +25⚡ 即可去漫步赚金币~');
+          showToast(`🪙 金币为 0 暂不能买美食！点击【草地打盹】恢复 +${NAP_ENERGY_GAIN}⚡（耗 1 时段，心情 -${NAP_MOOD_COST}）即可去漫步赚金币~`);
         } else {
-          showToast('🪙 金币不足 12 枚，可以先免费【草地打盹】恢复体力再去漫步哦！');
+          showToast('🪙 金币不足 12 枚，可以先点击【草地打盹】恢复体力再去漫步哦！');
         }
         return;
       }
@@ -3087,7 +3087,7 @@
       }
     }
 
-    // ==================== 6. 全球航线图与弹窗交互 ====================
+    // ==================== 8. 全球航线图与弹窗交互 ====================
     // 等距圆柱投影：经度 -180..180 → 0..760，纬度 82..-58 → 0..400
     const MAP_W = 760;
     const MAP_H = 400;
@@ -3563,7 +3563,7 @@
       }
     });
 
-    // ==================== 7. 手账长图导出（Canvas 合成 + 一键下载） ====================
+    // ==================== 9. 手账长图导出（Canvas 合成 + 一键下载） ====================
     function exportJournalPNG() {
       SoundEngine.play('click');
       try {
@@ -3896,7 +3896,7 @@
       showToast('🔄 旅行手账已重置，重新出发吧！');
     }
 
-    // ==================== 7. 启动游戏 ====================
+    // ==================== 10. 启动游戏 ====================
     function initGame() {
       // 统计数字统一由数据计算，避免新增目的地时遗漏硬编码
       const contAll = document.getElementById('cont-all-count');
