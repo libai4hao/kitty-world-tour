@@ -30,6 +30,7 @@
 - 字体：使用系统中文字体栈（PingFang SC / Microsoft YaHei / Noto Sans CJK 等），不再请求 Google Fonts。
 - 国旗：8 国内联 SVG 旗子，不依赖系统国旗 emoji 字体（Windows Chrome 下不再退化成 `CN` 字母）。
 - 存档写入浏览器 `localStorage`（键 `kitty_world_tour_v3`，Schema v3），支持从 `kitty_world_tour_v2` / `kitty_world_tour_v1` 自动迁移并逐字段校验。
+- 回归校验：`python scripts/verify.py`（需 `pip install playwright`，优先用本机 Chrome）会先做源码静态检查（零外链、旧文案、常量、README 一致性等），再用无头浏览器跑完整流程（数据规模、航线图键盘操作、漫步产出明信片与奇遇、手账导出 PNG、跨天结算、第 10 次漫步保底边界、`commitState` 不重建场景、移动端无溢出、零外部请求与零控制台告警），全部通过退出码 0；加 `--shots <目录>` 可同时保存关键界面截图。
 
 ## 文件结构
 
@@ -39,4 +40,5 @@
 | `tailwind.config.js` | Tailwind 配置，`content` 指向 `index.html` |
 | `input.css` | Tailwind 入口文件（`@tailwind base/components/utilities`） |
 | `scripts/build-css.mjs` | 重新编译 Tailwind 并把产物内联进 `index.html`（需 Node.js 与 npx） |
+| `scripts/verify.py` | 回归校验脚本：静态检查 + Playwright 无头浏览器全流程断言，防止回归 |
 | `README.md` | 本说明 |
