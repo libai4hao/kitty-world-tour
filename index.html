@@ -1,0 +1,2801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小猫环游世界 - Kitty World Tour (手账典藏版)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button {
+      user-select: none;
+    }
+
+    body {
+      background-color: #F7F1E5;
+      background-image:
+        radial-gradient(#DFD3BE 1.2px, transparent 1.2px),
+        linear-gradient(to bottom, rgba(255,253,249,0.4), rgba(247,241,229,0.8));
+      background-size: 22px 22px, 100% 100%;
+      color: #43362B;
+      overflow-x: hidden;
+    }
+
+    /* 手账剪贴簿卡片与纸胶带装饰 */
+    .scrapbook-card {
+      background: #FFFDF9;
+      border: 2.5px solid #43362B;
+      box-shadow: 4px 4px 0px #43362B;
+      border-radius: 1.25rem;
+      position: relative;
+    }
+
+    .washi-tape {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      width: 84px;
+      height: 20px;
+      background: rgba(251, 191, 36, 0.72);
+      border-left: 2px dashed rgba(67, 54, 43, 0.25);
+      border-right: 2px dashed rgba(67, 54, 43, 0.25);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .sketch-btn {
+      border: 2px solid #43362B;
+      box-shadow: 3px 3px 0px #43362B;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+
+    .sketch-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px #43362B;
+    }
+
+    .sketch-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #43362B;
+    }
+
+    .sketch-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: 1px 1px 0px #43362B;
+    }
+
+    /* 小猫多状态动画系统 */
+    @keyframes catIdle {
+      0%, 100% { transform: translate(365px, 168px) scaleY(1); }
+      50% { transform: translate(365px, 164px) scaleY(1.02); }
+    }
+
+    @keyframes catWalk {
+      0%, 100% { transform: translate(365px, 168px) rotate(-4deg) scaleY(1); }
+      25% { transform: translate(365px, 156px) rotate(0deg) scaleY(1.03); }
+      50% { transform: translate(365px, 168px) rotate(4deg) scaleY(0.98); }
+      75% { transform: translate(365px, 156px) rotate(0deg) scaleY(1.03); }
+    }
+
+    @keyframes backpackSwing {
+      0%, 100% { transform: rotate(-7deg); }
+      50% { transform: rotate(8deg); }
+    }
+
+    @keyframes pawStepLeft {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(5px, -5px) rotate(-14deg); }
+      50% { transform: translate(2px, 0) rotate(0deg); }
+    }
+
+    @keyframes pawStepRight {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      50% { transform: translate(-5px, -5px) rotate(14deg); }
+      75% { transform: translate(-2px, 0) rotate(0deg); }
+    }
+
+    @keyframes dustPuff {
+      0% { opacity: 0.72; transform: translate(0, 0) scale(0.45); }
+      100% { opacity: 0; transform: translate(-24px, -11px) scale(1.35); }
+    }
+
+    @keyframes catHappy {
+      0%, 100% { transform: translate(365px, 168px) scale(1, 1); }
+      30% { transform: translate(365px, 146px) scale(0.95, 1.08); }
+      60% { transform: translate(365px, 170px) scale(1.06, 0.94); }
+    }
+
+    @keyframes catNap {
+      0%, 100% { transform: translate(365px, 174px) scale(1.04, 0.94); }
+      50% { transform: translate(365px, 176px) scale(1.07, 0.91); }
+    }
+
+    @keyframes tailWag {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(12deg); }
+    }
+
+    @keyframes zzzFloat {
+      0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
+      40% { opacity: 1; }
+      100% { opacity: 0; transform: translate(16px, -28px) scale(1.2); }
+    }
+
+    @keyframes cloudFloat {
+      0%, 100% { transform: translateX(-16px); }
+      50% { transform: translateX(16px); }
+    }
+
+    @keyframes petalFall {
+      0% { transform: translateY(-20px) translateX(0) rotate(0deg); opacity: 0; }
+      15% { opacity: 0.95; }
+      85% { opacity: 0.95; }
+      100% { transform: translateY(310px) translateX(55px) rotate(360deg); opacity: 0; }
+    }
+
+    @keyframes snowFall {
+      0% { transform: translateY(-15px) translateX(0); opacity: 0; }
+      20% { opacity: 0.9; }
+      85% { opacity: 0.9; }
+      100% { transform: translateY(310px) translateX(-25px); opacity: 0; }
+    }
+
+    @keyframes sandDrift {
+      0% { transform: translateX(-30px) translateY(0px); opacity: 0; }
+      25% { opacity: 0.7; }
+      80% { opacity: 0.7; }
+      100% { transform: translateX(140px) translateY(-14px); opacity: 0; }
+    }
+
+    @keyframes auroraPulse {
+      0%, 100% { opacity: 0.5; transform: translateY(0px) scaleY(1); }
+      50% { opacity: 0.9; transform: translateY(-7px) scaleY(1.1); }
+    }
+
+    @keyframes fireflyGlow {
+      0%, 100% { opacity: 0.15; transform: scale(0.75); }
+      50% { opacity: 1; transform: scale(1.35); }
+    }
+
+    @keyframes spotlightSweep {
+      0%, 100% { transform: rotate(-16deg); opacity: 0.35; }
+      50% { transform: rotate(18deg); opacity: 0.65; }
+    }
+
+    @keyframes gentleSway {
+      0%, 100% { transform: rotate(-2.5deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes sceneCrossfade {
+      0% { opacity: 0.15; filter: blur(1.5px); }
+      100% { opacity: 1; filter: blur(0px); }
+    }
+
+    .scene-fade {
+      animation: sceneCrossfade 0.45s ease-out forwards;
+    }
+
+    .state-idle { animation: catIdle 2.8s ease-in-out infinite; }
+    .state-walk { animation: catWalk 0.42s ease-in-out infinite; }
+    .state-happy { animation: catHappy 0.55s ease-in-out infinite; }
+    .state-nap { animation: catNap 2.4s ease-in-out infinite; }
+
+    /* 漫步阶段由 WalkController 按统一步相 phase 精确驱动，避免独立关键帧相位脱节 */
+    .state-walk,
+    .state-walk .cat-backpack,
+    .state-walk .cat-paw-left,
+    .state-walk .cat-paw-right,
+    .state-walk .walk-dust-puff {
+      animation: none !important;
+    }
+
+    .cat-backpack {
+      transform-origin: 16px 50px;
+      will-change: transform;
+    }
+
+    .cat-paw-left {
+      transform-origin: 27px 84px;
+      will-change: transform;
+    }
+    .cat-paw-right {
+      transform-origin: 45px 84px;
+      will-change: transform;
+    }
+
+    .walk-dust-puff {
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .cat-tail {
+      transform-origin: 18px 68px;
+      animation: tailWag 2.2s ease-in-out infinite;
+    }
+
+    .zzz-1 { animation: zzzFloat 2.2s ease-out infinite; }
+    .zzz-2 { animation: zzzFloat 2.2s ease-out 0.9s infinite; }
+
+    .cloud-drift { animation: cloudFloat 11s ease-in-out infinite; }
+    .aurora-wave { animation: auroraPulse 4.5s ease-in-out infinite; }
+    .sway-foliage { animation: gentleSway 3.6s ease-in-out infinite; }
+    .pop-in { animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* 视差图层平滑过渡 */
+    .parallax-layer {
+      will-change: transform;
+    }
+
+    .postcard-frame {
+      border: 2px dashed #A3917E;
+      background: #FFFBF2;
+    }
+
+    @keyframes dashMove {
+      to { stroke-dashoffset: -24; }
+    }
+    .flight-path {
+      stroke-dasharray: 6, 6;
+      animation: dashMove 1.4s linear infinite;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D1C2AC; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2.5 sm:p-5 max-w-4xl mx-auto">
+
+  <!-- ==================== 顶部手账仪表盘 ==================== -->
+  <header class="scrapbook-card px-3.5 py-2.5 sm:px-4 sm:py-3 mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+    <div class="flex items-center gap-2.5">
+      <button onclick="openWorldMapModal()" class="sketch-btn bg-amber-300 hover:bg-amber-200 px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs sm:text-sm font-black" title="打开全球航线图">
+        <span id="header-flag" class="text-base">🇨🇳</span>
+        <span id="header-dest-short">中国</span>
+        <span class="text-[10px] bg-white/80 px-1.5 py-0.2 rounded-full border border-[#43362B]">航线图 ▾</span>
+      </button>
+      <div class="hidden sm:block">
+        <h1 class="font-black text-sm tracking-tight leading-none">小猫环游世界</h1>
+        <span class="text-[11px] text-[#7D6E60]">Kitty Travel Scrapbook</span>
+      </div>
+    </div>
+
+    <!-- 核心数值胶囊组 -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-black">
+      <div class="flex items-center gap-1 bg-emerald-100 border-2 border-[#43362B] px-2.5 py-1 rounded-full" title="探索消耗体力，草地打盹或享用美食可恢复">
+        <span>⚡</span>
+        <span id="stat-energy">100/100</span>
+      </div>
+      <div class="flex items-center gap-1 bg-rose-100 border-2 border-[#43362B] px-2.5 py-1 rounded-full" title="心情越好，触发奇遇和获得金币越丰厚">
+        <span id="stat-mood-icon">😻</span>
+        <span id="stat-mood">90</span>
+      </div>
+      <div class="flex items-center gap-1 bg-amber-100 border-2 border-[#43362B] px-2.5 py-1 rounded-full" title="旅行小鱼干金币">
+        <span>🪙</span>
+        <span id="stat-coins">120</span>
+      </div>
+      <div onclick="openCollectionModal('postcards')" class="cursor-pointer flex items-center gap-1 bg-sky-100 hover:bg-sky-200 border-2 border-[#43362B] px-2.5 py-1 rounded-full transition" title="点击打开明信片手账本">
+        <span>📮</span>
+        <span id="stat-landmarks">0/24</span>
+      </div>
+      <button id="btn-sound" onclick="SoundEngine.toggle()" class="sketch-btn bg-white w-8 h-8 rounded-full flex items-center justify-center text-sm" title="切换音效">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 中部沉浸式多层景深主舞台 ==================== -->
+  <main class="flex-1 flex flex-col gap-3.5">
+    <section class="scrapbook-card overflow-visible flex flex-col">
+      <div class="washi-tape"></div>
+
+      <!-- 目的地标题栏与区域进度条 -->
+      <div id="stage-header" class="px-4 py-3 rounded-t-[1.1rem] border-b-2 border-[#43362B] flex flex-wrap items-center justify-between gap-2 bg-amber-50 transition-colors duration-500">
+        <div class="flex items-center gap-2.5">
+          <span id="dest-flag" class="text-2xl sm:text-3xl drop-shadow-xs">🇨🇳</span>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="dest-name" class="font-black text-base sm:text-lg">中国 · 晨雾江南与长城</h2>
+              <span id="dest-continent" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 border border-[#43362B]">亚洲</span>
+            </div>
+            <p id="dest-desc" class="text-xs text-[#615244]">水墨青绿远山蜿蜒着古老长城，江南石桥挂起暖红灯笼。</p>
+          </div>
+        </div>
+
+        <!-- 区域探索度视觉进度条 -->
+        <div class="w-full sm:w-40 bg-white/85 border border-[#43362B] rounded-xl px-2.5 py-1.5">
+          <div class="flex justify-between items-center text-[11px] font-black mb-1">
+            <span>区域探索度</span>
+            <span id="dest-progress-text">0 / 3</span>
+          </div>
+          <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden border border-[#43362B]/40">
+            <div id="dest-progress-bar" class="h-full bg-emerald-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 多层景深 SVG 动态插画舞台 -->
+      <div id="scene-canvas-wrapper" class="relative w-full h-64 sm:h-80 overflow-hidden transition-all duration-700" style="background: linear-gradient(180deg, #99F6E4 0%, #CCFBF1 52%, #FEF3C7 100%);">
+        <svg id="scene-svg" viewBox="0 0 800 320" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <!-- 通用光晕与水波滤镜/渐变 -->
+            <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FFFBEB" stop-opacity="0.95" />
+              <stop offset="55%" stop-color="#FDE68A" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#FDE68A" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="waterShimmer" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.1" />
+              <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.1" />
+            </linearGradient>
+          </defs>
+
+          <!-- 1. 天空与天体层 (layer-sky) -->
+          <g id="layer-sky" class="parallax-layer"></g>
+
+          <!-- 2. 远景山脉与宏伟地标层 (layer-far) -->
+          <g id="layer-far" class="parallax-layer"></g>
+
+          <!-- 3. 中景建筑、树林与水岸层 (layer-mid) -->
+          <g id="layer-mid" class="parallax-layer"></g>
+
+          <!-- 4. 近景地平线、路面与前景植被层 (layer-near) -->
+          <g id="layer-near" class="parallax-layer"></g>
+
+          <!-- 5. 氛围粒子与动态光效层 (layer-fx) -->
+          <g id="layer-fx"></g>
+
+          <!-- 6. 主角旅行小猫（位于近景路面之上，带柔和脚底投影） -->
+          <g id="kitty-character" class="state-idle" transform="translate(365, 168)">
+            <!-- 国家专属头饰动态挂载层 -->
+            <g id="cat-hat-layer"></g>
+            <!-- 地面投影 -->
+            <ellipse cx="38" cy="87" rx="22" ry="5" fill="#43362B" opacity="0.22" />
+            <!-- 摇摆尾巴 -->
+            <g class="cat-tail">
+              <path d="M18,68 Q-12,55 -5,35 Q2,22 12,35" fill="none" stroke="#43362B" stroke-width="6" stroke-linecap="round" />
+              <path d="M18,68 Q-12,55 -5,35 Q2,22 12,35" fill="none" stroke="#FFFDF9" stroke-width="3" stroke-linecap="round" />
+            </g>
+            <!-- 身体 -->
+            <ellipse cx="35" cy="65" rx="22" ry="20" fill="#FFFDF9" stroke="#43362B" stroke-width="2.5" />
+            <!-- 探险小背包（漫步时随步伐微晃） -->
+            <g class="cat-backpack">
+              <rect x="8" y="48" width="16" height="22" rx="6" fill="#F59E0B" stroke="#43362B" stroke-width="2.2" />
+              <line x1="8" y1="56" x2="24" y2="56" stroke="#43362B" stroke-width="2" />
+            </g>
+            <!-- 围巾 -->
+            <path d="M20,48 Q35,54 50,48" fill="none" stroke="#EF4444" stroke-width="5" stroke-linecap="round" />
+            <path d="M25,50 L20,66 L28,64 Z" fill="#EF4444" stroke="#43362B" stroke-width="1.5" />
+            <!-- 头部 -->
+            <circle cx="38" cy="30" r="22" fill="#FFFDF9" stroke="#43362B" stroke-width="2.5" />
+            <!-- 左耳 -->
+            <polygon points="18,18 22,2 32,12" fill="#FFFDF9" stroke="#43362B" stroke-width="2.5" stroke-linejoin="round" />
+            <polygon points="21,16 23,6 29,12" fill="#FBCFE8" />
+            <!-- 右耳 -->
+            <polygon points="44,12 54,2 58,18" fill="#FFFDF9" stroke="#43362B" stroke-width="2.5" stroke-linejoin="round" />
+            <polygon points="47,12 53,6 55,16" fill="#FBCFE8" />
+            <!-- 橘色三花斑点 -->
+            <path d="M44,10 Q56,14 57,24 Q48,22 44,10 Z" fill="#FDBA74" />
+
+            <!-- 眼睛组（清醒 vs 打盹） -->
+            <g id="cat-eyes-awake">
+              <circle cx="31" cy="29" r="2.6" fill="#43362B" />
+              <circle cx="46" cy="29" r="2.6" fill="#43362B" />
+              <circle cx="31.8" cy="28.2" r="0.9" fill="#FFFFFF" />
+              <circle cx="46.8" cy="28.2" r="0.9" fill="#FFFFFF" />
+            </g>
+            <g id="cat-eyes-sleep" class="hidden">
+              <path d="M27,29 Q31,33 35,29" fill="none" stroke="#43362B" stroke-width="2" stroke-linecap="round" />
+              <path d="M42,29 Q46,33 50,29" fill="none" stroke="#43362B" stroke-width="2" stroke-linecap="round" />
+              <text x="58" y="14" font-size="13" font-weight="900" fill="#43362B" class="zzz-1">z</text>
+              <text x="66" y="4" font-size="16" font-weight="900" fill="#43362B" class="zzz-2">Z</text>
+            </g>
+
+            <!-- 腮红与嘴巴 -->
+            <ellipse cx="25" cy="34" rx="3.5" ry="2" fill="#FDA4AF" opacity="0.75" />
+            <!-- 小脚丫与漫步地面接触尘埃反馈 -->
+            <g class="walk-dust-puff" transform="translate(14, 84)">
+              <circle cx="0" cy="0" r="3.5" fill="#FFFBEB" stroke="#43362B" stroke-width="1.2" opacity="0.7" />
+              <circle cx="-7" cy="2" r="2.2" fill="#FDE68A" opacity="0.75" />
+            </g>
+            <g class="walk-dust-puff walk-dust-puff-delay" transform="translate(22, 85)">
+              <circle cx="0" cy="0" r="3" fill="#FFFBEB" stroke="#43362B" stroke-width="1.2" opacity="0.65" />
+            </g>
+            <ellipse class="cat-paw-left" cx="27" cy="84" rx="6" ry="4" fill="#FFFDF9" stroke="#43362B" stroke-width="2.2" />
+            <ellipse class="cat-paw-right" cx="45" cy="84" rx="6" ry="4" fill="#FFFDF9" stroke="#43362B" stroke-width="2.2" />
+          </g>
+        </svg>
+
+        <!-- 小猫随身气泡台词 -->
+        <div id="kitty-bubble" class="absolute top-3.5 left-3.5 max-w-[235px] sm:max-w-xs bg-white/95 border-2 border-[#43362B] rounded-2xl px-3.5 py-2 text-xs sm:text-sm font-medium shadow-md pop-in">
+          “喵呜~ 今天去哪里散步呢？背包里装满期待啦！”
+        </div>
+
+        <!-- 地区特色穿搭徽章 -->
+        <div id="hat-badge" class="absolute top-3.5 right-3.5 bg-white/92 border-2 border-[#43362B] rounded-full px-2.5 py-1 text-[11px] font-black shadow-xs">
+          👒 探险草帽
+        </div>
+
+        <!-- 探索过程动态进度层 -->
+        <div id="exploring-overlay" class="hidden absolute inset-0 bg-[#43362B]/15 backdrop-blur-[0.5px] flex flex-col items-center justify-end pb-4 px-5">
+          <div class="bg-white/95 border-2 border-[#43362B] rounded-2xl p-3.5 w-full max-w-md shadow-lg">
+            <div class="flex justify-between items-center text-xs font-black mb-1.5 gap-2">
+              <span id="explore-step-text" class="truncate">🧭 小猫正在沿着风景小道漫步...</span>
+              <span id="explore-distance-badge" class="shrink-0 bg-amber-100 border border-[#43362B] px-2 py-0.5 rounded-full text-[11px]">0.0 / 1.2 km</span>
+              <span id="explore-percent" class="shrink-0">0%</span>
+            </div>
+            <div class="w-full h-3 bg-amber-100 border border-[#43362B] rounded-full overflow-hidden">
+              <div id="explore-bar" class="h-full bg-amber-400 transition-all duration-100" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 当地风景名胜图鉴快览条 -->
+      <div class="px-4 py-2.5 bg-[#FFF9EE] rounded-b-[1.1rem] border-t-2 border-[#43362B] flex items-center justify-between gap-2 overflow-x-auto">
+        <span class="text-xs font-black text-[#7D6E60] shrink-0">当地名胜：</span>
+        <div id="dest-landmarks-pills" class="flex items-center gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 底部核心操作与快捷目的地栏 ==================== -->
+    <section class="scrapbook-card p-3.5 sm:p-4 flex flex-col gap-3">
+      <!-- 大洲筛选 + 国家快捷切换 -->
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-black text-[#7D6E60]">✈️ 快捷目的地</span>
+            <button onclick="openWorldMapModal()" class="text-[11px] font-black text-sky-700 underline hover:text-sky-900">查看航线图</button>
+          </div>
+          <div class="flex gap-1 text-[11px]" id="continent-filters">
+            <button onclick="filterContinent('ALL')" class="continent-tab px-2 py-0.5 rounded-md font-bold" data-cont="ALL">全部(<span id="cont-all-count">8</span>)</button>
+            <button onclick="filterContinent('亚洲')" class="continent-tab px-2 py-0.5 rounded-md font-bold" data-cont="亚洲">亚洲</button>
+            <button onclick="filterContinent('欧洲')" class="continent-tab px-2 py-0.5 rounded-md font-bold" data-cont="欧洲">欧洲</button>
+            <button onclick="filterContinent('非洲')" class="continent-tab px-2 py-0.5 rounded-md font-bold" data-cont="非洲">非洲</button>
+            <button onclick="filterContinent('美洲')" class="continent-tab px-2 py-0.5 rounded-md font-bold" data-cont="美洲">美洲</button>
+          </div>
+        </div>
+
+        <div id="country-selector" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      </div>
+
+      <!-- 4大核心行动按钮 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-dashed border-[#D6C7B2]">
+        <button id="btn-explore" onclick="startExplore()" class="col-span-2 sm:col-span-1 sketch-btn bg-amber-400 hover:bg-amber-300 text-[#43362B] font-black py-2.5 px-3 rounded-xl flex flex-col items-center justify-center">
+          <span class="text-sm">🎒 出发漫步</span>
+          <span class="text-[11px] font-bold bg-white/80 px-2 py-0.2 rounded-full border border-[#43362B] mt-0.5">-15 ⚡ 探索</span>
+        </button>
+
+        <button id="btn-nap" onclick="freeNap()" class="sketch-btn bg-emerald-200 hover:bg-emerald-100 text-[#43362B] font-bold py-2.5 px-2.5 rounded-xl flex flex-col items-center justify-center text-xs">
+          <span class="font-black text-sm">🌿 草地打盹</span>
+          <span class="text-[11px] text-emerald-900 mt-0.5">+25⚡ · 免费小憩</span>
+        </button>
+
+        <button id="btn-feast" onclick="eatLocalFood()" class="sketch-btn bg-orange-200 hover:bg-orange-100 text-[#43362B] font-bold py-2.5 px-2.5 rounded-xl flex flex-col items-center justify-center text-xs">
+          <span id="btn-feast-name" class="font-black text-sm">🥟 尝鲜美食</span>
+          <span class="text-[11px] text-orange-950 mt-0.5">回满⚡+12😻 / -12🪙</span>
+        </button>
+
+        <button onclick="openCollectionModal('postcards')" class="sketch-btn bg-sky-200 hover:bg-sky-100 text-[#43362B] font-bold py-2.5 px-2.5 rounded-xl flex flex-col items-center justify-center text-xs">
+          <span class="font-black text-sm">📖 旅行手账</span>
+          <span id="bag-badge" class="text-[11px] text-sky-950 mt-0.5">明信片 0 · 纪念品 0</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mt-2.5 text-center text-[11px] text-[#8C7B6B]">
+    旅行手账已自动本地存档 (Schema v2) · 体力不足时可随时免费打盹或享用当地特产美食 🐾
+  </footer>
+
+  <!-- ==================== 弹窗 1：全球航线地图视图 ==================== -->
+  <div id="modal-map" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="scrapbook-card max-w-2xl w-full p-4 sm:p-5 pop-in bg-[#FFFDF9]">
+      <div class="flex items-center justify-between pb-2.5 mb-3 border-b-2 border-[#43362B]">
+        <div>
+          <h3 class="font-black text-base sm:text-lg">🗺️ 小猫环球航线图</h3>
+          <p class="text-xs text-[#7D6E60]">点击任意国家坐标即可搭乘猫咪航班瞬间抵达（免机票费）</p>
+        </div>
+        <button onclick="closeModal('modal-map')" class="sketch-btn bg-rose-200 w-8 h-8 rounded-full font-black text-sm">✕</button>
+      </div>
+
+      <div class="relative w-full rounded-xl border-2 border-[#43362B] bg-[#E0F2FE] overflow-hidden">
+        <svg id="world-map-svg" viewBox="0 0 760 360" class="w-full h-auto block">
+          <g fill="#FEF3C7" stroke="#43362B" stroke-width="2" stroke-linejoin="round">
+            <path d="M65,65 L165,55 L195,115 L145,165 L105,155 L75,110 Z" />
+            <path d="M165,185 L225,195 L245,265 L195,330 L170,295 L155,225 Z" />
+            <path d="M325,55 L420,48 L435,115 L335,125 L320,90 Z" />
+            <path d="M340,145 L425,145 L455,215 L405,295 L365,280 L335,195 Z" />
+            <path d="M440,55 L645,60 L665,165 L565,195 L485,175 L445,120 Z" />
+            <path d="M585,235 L665,235 L675,290 L595,295 Z" />
+          </g>
+          <g id="map-routes-layer"></g>
+          <g id="map-nodes-layer"></g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 2：风景名胜明信片结算卡片 ==================== -->
+  <div id="modal-postcard" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="scrapbook-card max-w-md w-full p-5 pop-in bg-[#FFFDF9]">
+      <div class="flex items-center justify-between mb-3">
+        <span id="pc-badge" class="text-xs font-black px-2.5 py-1 rounded-full bg-amber-300 border border-[#43362B]">✨ 解锁新风景名胜！</span>
+        <span id="pc-country-tag" class="text-xs font-bold text-[#7D6E60]">🇨🇳 中国</span>
+      </div>
+
+      <div class="postcard-frame rounded-xl p-4 mb-4">
+        <div id="pc-art-box" class="w-full h-36 rounded-lg border-2 border-[#43362B] mb-3 flex items-center justify-center overflow-hidden relative"></div>
+        <div class="flex items-baseline justify-between mb-1.5">
+          <h3 id="pc-title" class="font-black text-lg text-[#43362B]">万里长城 · 慕田峪</h3>
+          <span id="pc-stamp-date" class="text-[11px] font-mono text-[#8C7B6B]">2026.12.17</span>
+        </div>
+        <p id="pc-diary" class="text-xs sm:text-sm text-[#43362B] leading-relaxed mb-3 italic bg-white/90 p-2.5 rounded-lg border border-[#E5DEC9]"></p>
+        <div class="bg-amber-100/80 rounded-lg p-2.5 text-xs text-[#5C4D3C] flex gap-2 items-start">
+          <span class="text-base leading-none">💡</span>
+          <div>
+            <span class="font-bold">地理冷知识：</span>
+            <span id="pc-trivia"></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="pc-rewards" class="flex items-center justify-center gap-3 text-xs font-black mb-4"></div>
+
+      <button onclick="closeModal('modal-postcard')" class="w-full sketch-btn bg-amber-400 font-black py-2.5 rounded-xl text-sm">
+        收入《世界明信片手账》 📮
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 3：突发奇遇互动事件卡 ==================== -->
+  <div id="modal-event" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="scrapbook-card max-w-md w-full p-5 pop-in bg-[#FFFDF9]">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="shrink-0 text-xs font-black px-2.5 py-1 rounded-full bg-purple-200 border border-[#43362B]">🎲 旅途突发奇遇</span>
+          <span id="ev-location" class="text-xs font-bold text-[#7D6E60] truncate"></span>
+        </div>
+        <button onclick="closeEventModal()" class="sketch-btn bg-rose-200 w-8 h-8 rounded-full font-black text-sm shrink-0" title="关闭奇遇">✕</button>
+      </div>
+
+      <div class="text-center my-2">
+        <div id="ev-emoji" class="text-5xl mb-2 inline-block p-3 bg-amber-50 rounded-2xl border-2 border-[#43362B]"></div>
+        <h3 id="ev-title" class="font-black text-lg mb-2"></h3>
+        <p id="ev-desc" class="text-xs sm:text-sm text-[#5C4D3C] leading-relaxed bg-[#FAF6F0] p-3 rounded-xl border border-[#E5DEC9]"></p>
+      </div>
+
+      <div id="ev-choices" class="flex flex-col gap-2.5 mt-4"></div>
+
+      <div id="ev-outcome-box" class="hidden mt-4">
+        <div id="ev-outcome-text" class="text-xs sm:text-sm font-medium bg-emerald-50 border-2 border-[#43362B] rounded-xl p-3 mb-3 leading-relaxed"></div>
+        <button onclick="closeEventModal()" class="w-full sketch-btn bg-amber-400 font-black py-2.5 rounded-xl text-sm">
+          继续旅程 🐾
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗 4：手账收藏册与纪念品陈列柜 ==================== -->
+  <div id="modal-collection" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="scrapbook-card max-w-2xl w-full max-h-[85vh] flex flex-col p-4 sm:p-5 pop-in bg-[#FFFDF9]">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#43362B]">
+        <div class="flex items-center gap-2">
+          <button id="tab-postcards" onclick="switchCollectionTab('postcards')" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-amber-300">
+            📮 风景明信片 (<span id="col-pc-count">0</span>/<span id="col-pc-total">24</span>)
+          </button>
+          <button id="tab-souvenirs" onclick="switchCollectionTab('souvenirs')" class="sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-white">
+            🎒 纪念品陈列柜 (<span id="col-sv-count">0</span>/<span id="col-sv-total">8</span>)
+          </button>
+        </div>
+        <button onclick="closeModal('modal-collection')" class="sketch-btn bg-rose-200 w-8 h-8 rounded-full font-black text-sm">✕</button>
+      </div>
+
+      <div id="collection-content" class="flex-1 overflow-y-auto py-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+      <div class="pt-3 border-t border-dashed border-[#D6C7B2] flex items-center justify-between text-xs text-[#7D6E60]">
+        <span>点击已解锁的明信片可重温旅行日记与冷知识 ✨</span>
+        <button id="btn-reset-save" onclick="handleResetSave(this)" class="text-rose-600 font-bold underline hover:text-rose-800">重置旅行存档</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻量消息提示 Toast -->
+  <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-4">
+    <div id="toast-msg" class="bg-[#43362B] text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-lg whitespace-nowrap"></div>
+  </div>
+
+  <script>
+    // ==================== 1. 全球旅行与五层景深场景数据库 ====================
+    const DESTINATIONS = [
+      {
+        id: 'china',
+        name: '中国 · 晨雾江南与长城',
+        shortName: '中国',
+        flag: '🇨🇳',
+        continent: '亚洲',
+        mapPos: { x: 565, y: 120 },
+        skyGradient: 'linear-gradient(180deg, #99F6E4 0%, #CCFBF1 50%, #FEF3C7 100%)',
+        headerBg: '#CCFBF1',
+        desc: '水墨青绿远山蜿蜒着古老长城，江南石桥挂起暖红灯笼。',
+        food: { name: '小笼包与桂花糕', emoji: '🥟', quote: '“热气腾腾的蟹粉小笼包，咬一口汤汁鲜美，体力瞬间回满！”' },
+        hat: {
+          label: '👒 探险草帽',
+          svg: `
+            <ellipse cx="38" cy="11" rx="22" ry="5" fill="#FDE047" stroke="#43362B" stroke-width="2" />
+            <path d="M26,11 Q38,-2 50,11" fill="#FDE047" stroke="#43362B" stroke-width="2" />
+            <line x1="27" y1="9" x2="49" y2="9" stroke="#EF4444" stroke-width="2.5" />
+          `
+        },
+        layers: {
+          // 1. 晨日与水墨云雾
+          sky: `
+            <circle cx="660" cy="68" r="56" fill="url(#sunGlow)" />
+            <circle cx="660" cy="68" r="24" fill="#FFFBEB" />
+            <g class="cloud-drift" opacity="0.82">
+              <path d="M90,72 Q115,52 145,62 Q175,45 208,64 Q230,64 230,78 L82,78 Q74,72 90,72 Z" fill="#FFFFFF" />
+              <path d="M440,56 Q465,38 495,48 Q520,34 548,50 Q568,50 568,64 L432,64 Q425,56 440,56 Z" fill="#FFFFFF" />
+            </g>
+          `,
+          // 2. 青绿水墨叠嶂与山脊长城烽火台
+          far: `
+            <g transform="translate(-40, 0)">
+              <path d="M0,235 Q120,105 260,165 Q410,95 570,155 Q720,90 880,160 L880,260 L0,260 Z" fill="#5EEAD4" opacity="0.45" />
+              <path d="M0,245 Q170,135 330,185 Q490,125 650,175 Q770,130 880,175 L880,265 L0,265 Z" fill="#14B8A6" opacity="0.55" />
+              <!-- 山脊蜿蜒长城 -->
+              <path d="M120,175 Q230,145 330,182 Q440,142 560,168" fill="none" stroke="#D97706" stroke-width="7" stroke-linecap="round" />
+              <path d="M120,175 Q230,145 330,182 Q440,142 560,168" fill="none" stroke="#43362B" stroke-width="2" stroke-dasharray="6,4" />
+              <!-- 烽火台 -->
+              <g fill="#B45309" stroke="#43362B" stroke-width="1.8">
+                <rect x="218" y="138" width="22" height="18" rx="2" />
+                <path d="M216,138 h4 v-3 h4 v3 h4 v-3 h4 v3 h4" />
+                <rect x="428" y="135" width="24" height="20" rx="2" />
+                <path d="M426,135 h4 v-3 h4 v3 h4 v-3 h4 v3 h4" />
+              </g>
+              <!-- 山腰水墨云带 -->
+              <path d="M40,192 Q180,182 320,195 T620,188 T860,195 L860,212 Q620,205 320,212 T40,208 Z" fill="#FFFFFF" opacity="0.55" />
+            </g>
+          `,
+          // 3. 中景飞檐重楼与江南石拱桥灯笼
+          mid: `
+            <g transform="translate(-40, 0)" stroke="#43362B" stroke-width="2">
+              <!-- 江南水乡倒影河道 -->
+              <rect x="0" y="218" width="880" height="44" fill="#2DD4BF" opacity="0.45" stroke="none" />
+              <!-- 飞檐重楼亭台 -->
+              <g transform="translate(135, 118)">
+                <rect x="26" y="65" width="52" height="38" fill="#DC2626" />
+                <path d="M12,65 Q52,48 92,65 Q76,50 52,44 Q28,50 12,65 Z" fill="#F59E0B" />
+                <rect x="34" y="34" width="36" height="31" fill="#EF4444" />
+                <path d="M20,34 Q52,18 84,34 Q68,20 52,12 Q36,20 20,34 Z" fill="#FBBF24" />
+                <!-- 檐角小红灯笼 -->
+                <ellipse cx="16" cy="72" rx="4" ry="5.5" fill="#EF4444" />
+                <ellipse cx="88" cy="72" rx="4" ry="5.5" fill="#EF4444" />
+              </g>
+              <!-- 江南石拱桥 -->
+              <g transform="translate(510, 178)">
+                <path d="M0,45 Q75,-5 150,45 L150,58 Q75,18 0,58 Z" fill="#E7E5E4" />
+                <path d="M8,42 Q75,-8 142,42" fill="none" stroke="#78716C" stroke-width="3" stroke-dasharray="10,6" />
+                <line x1="25" y1="26" x2="25" y2="10" stroke="#43362B" stroke-width="2" />
+                <ellipse cx="25" cy="14" rx="4.5" ry="6" fill="#EF4444" />
+                <line x1="125" y1="26" x2="125" y2="10" stroke="#43362B" stroke-width="2" />
+                <ellipse cx="125" cy="14" rx="4.5" ry="6" fill="#EF4444" />
+              </g>
+            </g>
+          `,
+          // 4. 近景青石板路与摇曳翠柳
+          near: `
+            <g transform="translate(-40, 0)">
+              <path d="M0,254 Q220,244 440,254 T880,250 L880,320 L0,320 Z" fill="#D6D3D1" stroke="#43362B" stroke-width="2.5" />
+              <path d="M0,266 Q220,258 440,266 T880,262 L880,320 L0,320 Z" fill="#E7E5E4" opacity="0.75" />
+              <!-- 青石板纹理 -->
+              <g stroke="#78716C" stroke-width="1.6" opacity="0.5" fill="none">
+                <rect x="65" y="274" width="46" height="14" rx="4" />
+                <rect x="130" y="286" width="54" height="15" rx="4" />
+                <rect x="540" y="272" width="50" height="14" rx="4" />
+                <rect x="625" y="284" width="58" height="15" rx="4" />
+              </g>
+              <!-- 左侧摇曳垂柳枝条 -->
+              <g class="sway-foliage" style="transform-origin: 60px 40px;">
+                <path d="M35,30 Q95,55 135,95" stroke="#57534E" stroke-width="5" fill="none" stroke-linecap="round" />
+                <path d="M75,52 Q70,115 82,165" stroke="#16A34A" stroke-width="2.5" fill="none" />
+                <path d="M98,66 Q94,125 106,178" stroke="#22C55E" stroke-width="2.5" fill="none" />
+                <path d="M120,82 Q118,135 128,185" stroke="#15803D" stroke-width="2.5" fill="none" />
+              </g>
+            </g>
+          `,
+          // 5. 氛围金色微光萤火
+          fx: `
+            <g fill="#FBBF24">
+              <circle cx="155" cy="188" r="3" style="animation: fireflyGlow 2.8s infinite" />
+              <circle cx="535" cy="192" r="3.5" style="animation: fireflyGlow 3.2s 0.7s infinite" />
+              <circle cx="635" cy="185" r="3" style="animation: fireflyGlow 2.5s 1.3s infinite" />
+              <circle cx="235" cy="182" r="2.5" style="animation: fireflyGlow 3.6s 0.4s infinite" />
+            </g>
+          `
+        },
+        landmarks: [
+          {
+            id: 'cn_wall',
+            name: '万里长城 · 慕田峪',
+            emoji: '🏯',
+            bg: '#FEF3C7',
+            diary: '小猫爬上高高的烽火台，爪子踩在古老的青砖上，远处的群山像抹茶千层蛋糕一样连绵起伏！',
+            trivia: '修筑长城时，古代工匠曾在糯米浆中混入熟石灰作为粘合剂，使城墙历经数百年依然坚固无比。'
+          },
+          {
+            id: 'cn_panda',
+            name: '成都大熊猫竹海',
+            emoji: '🐼',
+            bg: '#DCFCE7',
+            diary: '在沙沙作响的翠绿竹林里，遇到了一只正在啃竹笋的圆滚滚熊猫，我们互相碰了碰鼻子！',
+            trivia: '大熊猫每天要花 12 到 16 个小时进食，成年熊猫一天可以吃掉多达 12 至 38 公斤的新鲜竹子。'
+          },
+          {
+            id: 'cn_guilin',
+            name: '桂林漓江山水',
+            emoji: '⛰️',
+            bg: '#E0F2FE',
+            diary: '小猫坐在竹筏船头，江水清澈得能照出我的小草帽，两岸奇峰就像水墨画里走出来的一样。',
+            trivia: '桂林山水是典型的喀斯特地貌，由数亿年前海底沉积的石灰岩经地壳抬升和流水溶蚀形成。'
+          }
+        ],
+        souvenir: { id: 'sv_cn', name: '青花瓷小鱼碗', emoji: '🥣', desc: '景德镇匠人烧制的迷你猫碗，盛小鱼干格外香。' },
+        events: [
+          {
+            location: '老北京胡同口',
+            emoji: '🍡',
+            title: '亮晶晶的冰糖葫芦',
+            desc: '推着木车的老爷爷正在吆喝冰糖葫芦，红彤彤的山楂裹着晶莹的糖衣，在阳光下闪闪发光！',
+            choices: [
+              { text: '花 15 金币买一串解馋', costCoins: 15, deltaMood: 18, deltaEnergy: 10, result: '啊呜一口，酸酸甜甜超满足！小猫开心地摇起了尾巴。' },
+              { text: '帮老爷爷看摊子招揽客人', deltaCoins: 22, deltaMood: 10, result: '小猫蹲在木车旁卖力“喵喵”招手，路人纷纷围观购买，老爷爷奖励了你小费！' }
+            ]
+          },
+          {
+            location: '江南古镇茶馆',
+            emoji: '🍵',
+            title: '说书先生的茶话会',
+            desc: '雨丝飘落，小猫躲进河边茶馆，茶博士正端着长嘴铜壶表演精彩的茶艺。',
+            choices: [
+              { text: '点一盏碧螺春听故事', costCoins: 10, deltaMood: 15, deltaEnergy: 15, result: '听着吴侬软语的评弹，小猫在竹椅上美美地打了个盹，精力充沛！' },
+              { text: '和茶馆里的橘猫交朋友', deltaMood: 12, getSouvenir: true, result: '两只小猫一见如故！橘猫老板送给你一个【青花瓷小鱼碗】作为临别礼物！' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'japan',
+        name: '日本 · 富士樱吹雪与鸟居',
+        shortName: '日本',
+        flag: '🇯🇵',
+        continent: '亚洲',
+        mapPos: { x: 642, y: 112 },
+        skyGradient: 'linear-gradient(180deg, #93C5FD 0%, #FBCFE8 58%, #FCE7F3 100%)',
+        headerBg: '#FCE7F3',
+        desc: '雪顶富士山静立云海之上，粉白樱花随风掠过朱红鸟居。',
+        food: { name: '三文鱼寿司拼盘', emoji: '🍣', quote: '“鲜嫩肥美的三文鱼握寿司，小猫吃得眼睛都眯成了一条缝！”' },
+        hat: {
+          label: '🌸 樱花发卡',
+          svg: `
+            <circle cx="52" cy="14" r="7" fill="#F472B6" stroke="#43362B" stroke-width="1.8" />
+            <circle cx="52" cy="14" r="2.5" fill="#FEF08A" />
+          `
+        },
+        layers: {
+          // 1. 晴空与柔粉云朵
+          sky: `
+            <circle cx="655" cy="64" r="46" fill="url(#sunGlow)" />
+            <circle cx="655" cy="64" r="20" fill="#FFFBEB" />
+            <g class="cloud-drift" opacity="0.88">
+              <path d="M120,66 Q140,46 168,56 Q192,42 220,58 Q238,58 238,72 L114,72 Q108,66 120,66 Z" fill="#FFFFFF" />
+              <path d="M510,50 Q528,36 550,45 Q572,32 595,46 L505,56 Z" fill="#FFFFFF" />
+            </g>
+          `,
+          // 2. 积雪富士山双面明暗与山腰云带
+          far: `
+            <g transform="translate(-40, 0)">
+              <!-- 富士山主峰（左阳面、右阴面） -->
+              <polygon points="240,235 420,68 600,235" fill="#60A5FA" stroke="#43362B" stroke-width="2" />
+              <polygon points="420,68 600,235 445,235" fill="#3B82F6" opacity="0.45" />
+              <!-- 山顶白雪锯齿 -->
+              <polygon points="356,127 420,68 484,127 462,138 442,124 422,140 402,124 380,137" fill="#FFFFFF" stroke="#43362B" stroke-width="1.8" stroke-linejoin="round" />
+              <!-- 山腰绕山云带 -->
+              <path d="M265,172 Q350,162 425,174 T585,168 L595,184 Q425,190 255,184 Z" fill="#FFFFFF" opacity="0.72" />
+            </g>
+          `,
+          // 3. 河口湖水面、朱红鸟居与五重塔
+          mid: `
+            <g transform="translate(-40, 0)" stroke="#43362B" stroke-width="2">
+              <!-- 湖面波光 -->
+              <rect x="0" y="218" width="880" height="44" fill="#93C5FD" opacity="0.65" stroke="none" />
+              <rect x="330" y="226" width="180" height="4" rx="2" fill="url(#waterShimmer)" stroke="none" />
+              <!-- 朱红鸟居 -->
+              <g transform="translate(155, 144)">
+                <rect x="18" y="22" width="11" height="74" fill="#EF4444" />
+                <rect x="78" y="22" width="11" height="74" fill="#EF4444" />
+                <rect x="14" y="88" width="19" height="8" fill="#1E293B" />
+                <rect x="74" y="88" width="19" height="8" fill="#1E293B" />
+                <path d="M0,18 Q53,28 107,18 L103,8 Q53,18 4,8 Z" fill="#DC2626" />
+                <rect x="10" y="36" width="87" height="8" fill="#EF4444" />
+                <rect x="49" y="22" width="9" height="14" fill="#1E293B" />
+              </g>
+              <!-- 远岸五重塔剪影 -->
+              <g transform="translate(625, 118)" fill="#F43F5E">
+                <rect x="26" y="32" width="24" height="84" fill="#FFF1F2" />
+                <polygon points="10,98 38,86 66,98" />
+                <polygon points="13,80 38,68 63,80" />
+                <polygon points="16,62 38,50 60,62" />
+                <polygon points="19,44 38,32 57,44" />
+                <polygon points="22,28 38,16 54,28" />
+                <line x1="38" y1="4" x2="38" y2="16" stroke="#43362B" stroke-width="2.5" />
+              </g>
+            </g>
+          `,
+          // 4. 近景浅石小径与左右盛开樱花树枝
+          near: `
+            <g transform="translate(-40, 0)">
+              <path d="M0,254 Q220,244 440,254 T880,250 L880,320 L0,320 Z" fill="#F1F5F9" stroke="#43362B" stroke-width="2.5" />
+              <!-- 地面落樱点缀 -->
+              <g fill="#F472B6" opacity="0.75">
+                <ellipse cx="145" cy="274" rx="5" ry="2.5" />
+                <ellipse cx="195" cy="288" rx="4" ry="2" />
+                <ellipse cx="620" cy="276" rx="5" ry="2.5" />
+                <ellipse cx="685" cy="286" rx="4.5" ry="2.5" />
+              </g>
+              <!-- 左侧盛开樱花云团 -->
+              <g class="sway-foliage" style="transform-origin: 40px 80px;">
+                <path d="M25,130 Q75,95 125,75" stroke="#5C4033" stroke-width="6" fill="none" stroke-linecap="round" />
+                <circle cx="85" cy="70" r="32" fill="#FBCFE8" />
+                <circle cx="118" cy="64" r="26" fill="#F9A8D4" />
+                <circle cx="62" cy="88" r="24" fill="#FCE7F3" />
+              </g>
+              <!-- 右侧樱花树枝 -->
+              <g class="sway-foliage" style="transform-origin: 830px 70px;">
+                <path d="M855,120 Q805,85 755,68" stroke="#5C4033" stroke-width="6" fill="none" stroke-linecap="round" />
+                <circle cx="790" cy="64" r="30" fill="#FBCFE8" />
+                <circle cx="755" cy="58" r="24" fill="#F9A8D4" />
+                <circle cx="815" cy="84" r="22" fill="#FCE7F3" />
+              </g>
+            </g>
+          `,
+          // 5. 持续樱吹雪花瓣雨
+          fx: `
+            <g fill="#F472B6">
+              <ellipse cx="120" cy="20" rx="5" ry="3" style="animation: petalFall 5.8s linear infinite" />
+              <ellipse cx="260" cy="10" rx="4.5" ry="2.8" style="animation: petalFall 7.2s linear 1.2s infinite" />
+              <ellipse cx="420" cy="15" rx="5" ry="3" style="animation: petalFall 6.4s linear 2.5s infinite" />
+              <ellipse cx="560" cy="12" rx="4.5" ry="2.8" style="animation: petalFall 7.6s linear 0.7s infinite" />
+              <ellipse cx="690" cy="22" rx="5" ry="3" style="animation: petalFall 6.1s linear 3.1s infinite" />
+            </g>
+          `
+        },
+        landmarks: [
+          {
+            id: 'jp_fuji',
+            name: '河口湖 · 逆富士',
+            emoji: '🗻',
+            bg: '#DBEAFE',
+            diary: '清晨的湖面像一面大镜子，雪顶富士山和它的倒影合二为一，小猫连呼吸都放轻了！',
+            trivia: '富士山是一座横跨静冈县和山梨县的活火山，也是日本最高峰，海拔 3776 米。'
+          },
+          {
+            id: 'jp_kyoto',
+            name: '伏见稻荷千本鸟居',
+            emoji: '⛩️',
+            bg: '#FEE2E2',
+            diary: '数不清的朱红色鸟居组成了时光隧道，阳光从缝隙里洒下来，小猫觉得自己像在梦里探险。',
+            trivia: '千本鸟居由日本各地的企业和个人捐建以祈求心愿达成，目前山间已有超过一万座鸟居。'
+          },
+          {
+            id: 'jp_nara',
+            name: '奈良若草山小鹿',
+            emoji: '🦌',
+            bg: '#FEF9C3',
+            diary: '刚拿出鹿仙贝，三只小梅花鹿就排着队向小猫鞠躬，礼貌得让人忍不住全分给它们！',
+            trivia: '奈良公园的鹿被视为神的使者，它们学会了在获得食物前向游客点头鞠躬的独特习俗。'
+          }
+        ],
+        souvenir: { id: 'sv_jp', name: '招财猫小铃铛', emoji: '🔔', desc: '清脆悦耳的金色铃铛，据说能带来旅途好运。' },
+        events: [
+          {
+            location: '京都岚山竹林',
+            emoji: '🦊',
+            title: '神秘的神社白狐',
+            desc: '薄雾弥漫的竹林小径尽头，一只系着红围兜的小白狐正守在石灯笼旁看着你。',
+            choices: [
+              { text: '献上一块随身携带的豆皮寿司', costCoins: 12, deltaMood: 20, getSouvenir: true, result: '白狐优雅地点点头，留下了一枚闪亮的【招财猫小铃铛】后消失在竹影中！' },
+              { text: '恭敬地行个猫猫礼', deltaMood: 12, deltaEnergy: 10, result: '微风拂过竹叶发出沙沙声，你感到身心无比宁静。' }
+            ]
+          },
+          {
+            location: '镰仓海边电车站',
+            emoji: '🚃',
+            title: '叮叮当当的江之电',
+            desc: '复古绿皮电车沿着海岸线驶来，海浪在阳光下闪烁着碎钻般的光芒。',
+            choices: [
+              { text: '买一张车票坐到终点站看海', costCoins: 15, deltaMood: 18, result: '吹着咸咸的海风看日落，这是小猫最喜欢的浪漫时刻！' },
+              { text: '在站台长椅上画速写', deltaCoins: 20, deltaMood: 8, result: '路过的游客很喜欢你的小猫爪印明信片，买下了两张！' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'france',
+        name: '法国 · 塞纳河暮色与铁塔',
+        shortName: '法国',
+        flag: '🇫🇷',
+        continent: '欧洲',
+        mapPos: { x: 355, y: 92 },
+        skyGradient: 'linear-gradient(180deg, #A5B4FC 0%, #F5D0FE 52%, #FDE68A 100%)',
+        headerBg: '#E0E7FF',
+        desc: '玫瑰金暮色笼罩巴黎屋顶，埃菲尔铁塔的探照灯缓缓扫过塞纳河。',
+        food: { name: '法式黄油可颂与马卡龙', emoji: '🥐', quote: '“酥脆掉渣的黄油可颂配草莓马卡龙，浪漫的甜蜜能量满格！”' },
+        hat: {
+          label: '🎨 画家贝雷帽',
+          svg: `
+            <ellipse cx="38" cy="10" rx="18" ry="6" transform="rotate(-10 38 10)" fill="#E11D48" stroke="#43362B" stroke-width="2" />
+            <line x1="38" y1="4" x2="41" y2="1" stroke="#43362B" stroke-width="2" stroke-linecap="round" />
+          `
+        },
+        layers: {
+          // 1. 暮色星点与晚霞云彩
+          sky: `
+            <circle cx="145" cy="64" r="44" fill="url(#sunGlow)" />
+            <circle cx="640" cy="42" r="2" fill="#FFFFFF" opacity="0.85" />
+            <circle cx="580" cy="28" r="1.8" fill="#FFFFFF" opacity="0.7" />
+            <g class="cloud-drift" opacity="0.78">
+              <path d="M180,68 Q205,52 232,62 Q258,48 282,64 L172,72 Z" fill="#FDE68A" />
+              <path d="M530,62 Q555,46 582,56 Q605,45 630,60 L522,68 Z" fill="#FCE7F3" />
+            </g>
+          `,
+          // 2. 高细节埃菲尔铁塔桁架与塔顶探照灯光束
+          far: `
+            <g transform="translate(-40, 0)">
+              <!-- 塔顶旋转金色探照灯光束 -->
+              <g style="transform-origin: 440px 36px; animation: spotlightSweep 5.5s ease-in-out infinite;">
+                <polygon points="440,36 220,10 220,62" fill="#FEF08A" opacity="0.45" />
+                <polygon points="440,36 660,10 660,62" fill="#FEF08A" opacity="0.45" />
+              </g>
+              <!-- 埃菲尔铁塔主体 -->
+              <g stroke="#43362B" stroke-width="2.2" fill="none">
+                <path d="M382,226 Q412,155 433,44 L447,44 Q468,155 498,226" fill="#D97706" opacity="0.48" />
+                <!-- 内部钢架交叉纹理 -->
+                <path d="M396,192 L484,192 M408,144 L472,144 M422,92 L458,92" stroke-width="2.5" />
+                <path d="M402,188 L472,148 M478,188 L408,148 M414,140 L458,96 M466,140 L422,96" stroke-width="1.4" opacity="0.7" />
+                <!-- 观景平台 -->
+                <rect x="394" y="186" width="92" height="8" rx="2" fill="#B45309" />
+                <rect x="410" y="138" width="60" height="7" rx="2" fill="#B45309" />
+                <!-- 底部拱门 -->
+                <path d="M405,226 Q440,192 475,226" fill="#F5D0FE" />
+                <!-- 塔尖信号塔 -->
+                <line x1="440" y1="22" x2="440" y2="44" stroke-width="3" />
+                <circle cx="440" cy="34" r="4" fill="#FEF08A" />
+              </g>
+            </g>
+          `,
+          // 3. 巴黎奥斯曼斜屋顶剪影、圣母院双塔与塞纳河
+          mid: `
+            <g transform="translate(-40, 0)" stroke="#43362B" stroke-width="1.8">
+              <!-- 奥斯曼建筑群 -->
+              <rect x="40" y="168" width="130" height="58" fill="#E2E8F0" />
+              <polygon points="35,168 50,152 160,152 175,168" fill="#64748B" />
+              <!-- 巴黎圣母院双塔轮廓 -->
+              <g transform="translate(620, 134)" fill="#CBD5E1">
+                <rect x="12" y="12" width="22" height="80" />
+                <rect x="54" y="12" width="22" height="80" />
+                <rect x="34" y="34" width="20" height="58" />
+                <circle cx="44" cy="52" r="7" fill="#FDE68A" />
+              </g>
+              <!-- 塞纳河波光水面 -->
+              <rect x="0" y="222" width="880" height="36" fill="#818CF8" opacity="0.55" stroke="none" />
+              <rect x="290" y="232" width="260" height="4" rx="2" fill="url(#waterShimmer)" stroke="none" />
+            </g>
+          `,
+          // 4. 近景塞纳河石砌堤岸与复古铁艺路灯
+          near: `
+            <g transform="translate(-40, 0)">
+              <path d="M0,254 Q220,246 440,254 T880,250 L880,320 L0,320 Z" fill="#E5E7EB" stroke="#43362B" stroke-width="2.5" />
+              <!-- 塞纳河石砌护栏 -->
+              <rect x="0" y="246" width="880" height="8" fill="#D1D5DB" stroke="#43362B" stroke-width="1.8" />
+              <!-- 左侧复古铁艺路灯 -->
+              <g transform="translate(130, 152)" stroke="#43362B" stroke-width="2.2">
+                <line x1="16" y1="96" x2="16" y2="22" stroke-width="3.5" />
+                <polygon points="8,22 24,22 20,8 12,8" fill="#FEF08A" />
+                <circle cx="16" cy="16" r="14" fill="#FEF08A" opacity="0.35" stroke="none" />
+              </g>
+              <!-- 右侧复古铁艺路灯 -->
+              <g transform="translate(715, 152)" stroke="#43362B" stroke-width="2.2">
+                <line x1="16" y1="96" x2="16" y2="22" stroke-width="3.5" />
+                <polygon points="8,22 24,22 20,8 12,8" fill="#FEF08A" />
+                <circle cx="16" cy="16" r="14" fill="#FEF08A" opacity="0.35" stroke="none" />
+              </g>
+            </g>
+          `,
+          // 5. 铁塔星光闪烁粒子
+          fx: `
+            <g fill="#FEF08A">
+              <circle cx="400" cy="95" r="2.5" style="animation: fireflyGlow 1.6s infinite" />
+              <circle cx="388" cy="145" r="3" style="animation: fireflyGlow 2.1s 0.4s infinite" />
+              <circle cx="412" cy="168" r="2.5" style="animation: fireflyGlow 1.8s 0.9s infinite" />
+              <circle cx="395" cy="122" r="2" style="animation: fireflyGlow 2.4s 0.2s infinite" />
+            </g>
+          `
+        },
+        landmarks: [
+          {
+            id: 'fr_eiffel',
+            name: '战神广场 · 埃菲尔铁塔',
+            emoji: '🗼',
+            bg: '#FEF3C7',
+            diary: '整点一到，铁塔全身闪烁起金色的星光！小猫躺在草坪上仰望，感觉自己置身童话世界。',
+            trivia: '埃菲尔铁塔由 18,038 个铁制部件和 250 万个铆钉组装而成，夏天因热胀冷缩还会长高约 15 厘米。'
+          },
+          {
+            id: 'fr_louvre',
+            name: '卢浮宫玻璃金字塔',
+            emoji: '🖼️',
+            bg: '#E0E7FF',
+            diary: '小猫在《蒙娜丽莎》画前驻足了很久，总觉得她也在对我的贝雷帽微笑呢！',
+            trivia: '卢浮宫玻璃金字塔由建筑师贝聿铭设计，如果你在每件展品前停留 30 秒，看完所有藏品需要超过 100 天。'
+          },
+          {
+            id: 'fr_provence',
+            name: '普罗旺斯薰衣草田',
+            emoji: '💜',
+            bg: '#F3E8FF',
+            diary: '一望无际的紫色花海随风起伏，小猫打了个香喷喷的喷嚏，浑身都沾满了薰衣草的芬芳。',
+            trivia: '普罗旺斯的薰衣草不仅用于制作香水，当地人还会用薰衣草花蜜制作风味独特的冰淇淋。'
+          }
+        ],
+        souvenir: { id: 'sv_fr', name: '迷你画家贝雷帽', emoji: '🎨', desc: '酒红色的羊毛贝雷帽，戴上它小猫就有了文艺气息。' },
+        events: [
+          {
+            location: '巴黎左岸咖啡馆',
+            emoji: '🕊️🥐',
+            title: '偷吃可颂的肥鸽子',
+            desc: '小猫刚在露天座买了一个酥脆的黄油可颂，一只圆滚滚的巴黎鸽子突然降落在桌上，歪头盯住了面包！',
+            choices: [
+              { text: '掰一半可颂分给鸽子', deltaMood: 16, getSouvenir: true, result: '肥鸽子开心地咕咕叫，飞走时掉落了一顶精致的【迷你画家贝雷帽】！' },
+              { text: '护住面包迅速一口吃掉', deltaEnergy: 15, deltaMood: 5, result: '黄油香气在嘴里融化，真香！鸽子只好遗憾地飞走了。' }
+            ]
+          },
+          {
+            location: '蒙马特高地画廊',
+            emoji: '🖌️',
+            title: '街头肖像画家的邀请',
+            desc: '一位留着八字胡的画家看到戴贝雷帽的小猫，兴奋地邀请你当他的免费模特。',
+            choices: [
+              { text: '摆出最帅气的姿势当模特', deltaCoins: 25, deltaMood: 12, result: '画作引来一群游客赞叹，画家把卖画的一半收入分给了小猫！' },
+              { text: '用爪子在画板上按个梅花印', deltaMood: 18, result: '画家大呼这是“抽象派杰作”，开心得请你喝了一杯热可可！' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'italy',
+        name: '意大利 · 托斯卡纳艳阳与斗兽场',
+        shortName: '意大利',
+        flag: '🇮🇹',
+        continent: '欧洲',
+        mapPos: { x: 385, y: 108 },
+        skyGradient: 'linear-gradient(180deg, #38BDF8 0%, #BAE6FD 58%, #FEF08A 100%)',
+        headerBg: '#FEF9C3',
+        desc: '明媚地中海晴空下，罗马斗兽场与托斯卡纳丝柏丘陵沐浴在金色阳光中。',
+        food: { name: '意式手工冰淇淋 Gelato', emoji: '🍨', quote: '“开心果与草莓双球冰淇淋，清凉丝滑，开心得原地转圈圈！”' },
+        hat: {
+          label: '🛶 贡多拉船夫帽',
+          svg: `
+            <ellipse cx="38" cy="11" rx="21" ry="4.5" fill="#FEF08A" stroke="#43362B" stroke-width="2" />
+            <rect x="27" y="4" width="22" height="7" rx="2" fill="#FEF08A" stroke="#43362B" stroke-width="2" />
+            <line x1="27" y1="9" x2="49" y2="9" stroke="#2563EB" stroke-width="2.5" />
+          `
+        },
+        layers: {
+          // 1. 地中海艳阳与蓬松白云
+          sky: `
+            <circle cx="665" cy="58" r="50" fill="url(#sunGlow)" />
+            <circle cx="665" cy="58" r="22" fill="#FEF08A" />
+            <g class="cloud-drift" opacity="0.92">
+              <path d="M110,68 Q130,45 158,56 Q185,40 215,58 Q236,58 236,74 L104,74 Q98,68 110,68 Z" fill="#FFFFFF" />
+              <path d="M460,48 Q480,32 505,42 Q528,28 552,44 L452,52 Z" fill="#FFFFFF" />
+            </g>
+          `,
+          // 2. 托斯卡纳金色丘陵与标志性成排丝柏树
+          far: `
+            <g transform="translate(-40, 0)">
+              <path d="M0,225 Q160,145 340,195 Q520,135 720,185 L880,175 L880,255 L0,255 Z" fill="#A3E635" opacity="0.65" />
+              <path d="M0,238 Q220,175 450,210 Q670,165 880,205 L880,260 L0,260 Z" fill="#FACC15" opacity="0.45" />
+              <!-- 成排尖塔形丝柏树 -->
+              <g fill="#15803D" stroke="#43362B" stroke-width="1.5">
+                <ellipse cx="145" cy="155" rx="7" ry="26" />
+                <ellipse cx="170" cy="150" rx="7" ry="28" />
+                <ellipse cx="195" cy="156" rx="6.5" ry="25" />
+                <ellipse cx="675" cy="154" rx="7" ry="27" />
+                <ellipse cx="702" cy="148" rx="7.5" ry="30" />
+                <ellipse cx="728" cy="155" rx="6.5" ry="25" />
+              </g>
+            </g>
+          `,
+          // 3. 高细节罗马斗兽场（多层拱门与阶梯断裂立面）
+          mid: `
+            <g transform="translate(215, 112)" stroke="#43362B" stroke-width="2">
+              <!-- 斗兽场主体阶梯状剪影 -->
+              <path d="M20,142 L20,42 L220,42 L285,78 L355,78 L355,142 Z" fill="#FDBA74" />
+              <path d="M220,42 L285,78 L355,78 L355,142 L220,142 Z" fill="#FB923C" opacity="0.55" />
+              <!-- 顶部檐口线 -->
+              <line x1="16" y1="42" x2="222" y2="42" stroke-width="3" />
+              <line x1="16" y1="78" x2="358" y2="78" stroke-width="2.5" />
+              <line x1="16" y1="110" x2="358" y2="110" stroke-width="2.5" />
+              <!-- 第一层拱门 -->
+              <g fill="#7DD3FC">
+                <rect x="36" y="52" width="16" height="26" rx="8" />
+                <rect x="68" y="52" width="16" height="26" rx="8" />
+                <rect x="100" y="52" width="16" height="26" rx="8" />
+                <rect x="132" y="52" width="16" height="26" rx="8" />
+                <rect x="164" y="52" width="16" height="26" rx="8" />
+                <rect x="196" y="52" width="16" height="26" rx="8" />
+              </g>
+              <!-- 第二层拱门 -->
+              <g fill="#7DD3FC">
+                <rect x="36" y="85" width="16" height="25" rx="8" />
+                <rect x="68" y="85" width="16" height="25" rx="8" />
+                <rect x="100" y="85" width="16" height="25" rx="8" />
+                <rect x="132" y="85" width="16" height="25" rx="8" />
+                <rect x="164" y="85" width="16" height="25" rx="8" />
+                <rect x="196" y="85" width="16" height="25" rx="8" />
+                <rect x="228" y="85" width="16" height="25" rx="8" />
+                <rect x="260" y="85" width="16" height="25" rx="8" />
+                <rect x="292" y="85" width="16" height="25" rx="8" />
+                <rect x="324" y="85" width="16" height="25" rx="8" />
+              </g>
+              <!-- 第三层底部拱门 -->
+              <g fill="#9A3412" opacity="0.65">
+                <rect x="36" y="116" width="16" height="26" rx="8" />
+                <rect x="68" y="116" width="16" height="26" rx="8" />
+                <rect x="100" y="116" width="16" height="26" rx="8" />
+                <rect x="132" y="116" width="16" height="26" rx="8" />
+                <rect x="164" y="116" width="16" height="26" rx="8" />
+                <rect x="196" y="116" width="16" height="26" rx="8" />
+                <rect x="228" y="116" width="16" height="26" rx="8" />
+                <rect x="260" y="116" width="16" height="26" rx="8" />
+                <rect x="292" y="116" width="16" height="26" rx="8" />
+                <rect x="324" y="116" width="16" height="26" rx="8" />
+              </g>
+            </g>
+          `,
+          // 4. 近景暖色石砖广场与盛开红花灌木
+          near: `
+            <g transform="translate(-40, 0)">
+              <path d="M0,254 Q220,244 440,254 T880,250 L880,320 L0,320 Z" fill="#FED7AA" stroke="#43362B" stroke-width="2.5" />
+              <!-- 陶土石砖地纹 -->
+              <g stroke="#C2410C" stroke-width="1.5" opacity="0.35" fill="none">
+                <rect x="85" y="272" width="44" height="14" rx="3" />
+                <rect x="148" y="284" width="48" height="14" rx="3" />
+                <rect x="580" y="272" width="44" height="14" rx="3" />
+                <rect x="645" y="286" width="52" height="14" rx="3" />
+              </g>
+              <!-- 前景地中海红花藤蔓丛 -->
+              <g transform="translate(55, 212)">
+                <circle cx="28" cy="34" r="24" fill="#16A34A" stroke="#43362B" stroke-width="2" />
+                <circle cx="54" cy="38" r="20" fill="#22C55E" stroke="#43362B" stroke-width="2" />
+                <circle cx="22" cy="26" r="4" fill="#F43F5E" />
+                <circle cx="38" cy="22" r="4.5" fill="#FB7185" />
+                <circle cx="52" cy="32" r="4" fill="#F43F5E" />
+              </g>
+            </g>
+          `,
+          // 5. 阳光暖金微尘粒子
+          fx: `
+            <g fill="#FEF08A">
+              <circle cx="195" cy="185" r="2.5" style="animation: fireflyGlow 2.8s infinite" />
+              <circle cx="595" cy="175" r="3" style="animation: fireflyGlow 3.2s 0.9s infinite" />
+            </g>
+          `
+        },
+        landmarks: [
+          {
+            id: 'it_venice',
+            name: '威尼斯叹息桥水道',
+            emoji: '🛶',
+            bg: '#E0F2FE',
+            diary: '船夫一边划桨一边唱着意大利歌剧，小猫把爪子伸进清凉的运河水里划水花。',
+            trivia: '威尼斯由 118 个小岛组成，由 400 多座桥梁连接，城市里没有汽车，唯一的交通工具就是船。'
+          },
+          {
+            id: 'it_colosseum',
+            name: '古罗马斗兽场',
+            emoji: '🏛️',
+            bg: '#FFEDD5',
+            diary: '巨大的石拱门在夕阳下变成了金红色，石缝里还住着好多慵懒晒太阳的罗马流浪猫！',
+            trivia: '罗马斗兽场在古代甚至可以引水灌满场地，用来举办模拟海战表演。'
+          },
+          {
+            id: 'it_pisa',
+            name: '比萨奇迹广场斜塔',
+            emoji: '🗼',
+            bg: '#FEF9C3',
+            diary: '小猫也学着游客的样子伸出双爪，拍了一张“小猫单手扶住比萨斜塔”的错位纪念照！',
+            trivia: '比萨斜塔在建造到第三层时就因为地基松软开始倾斜，经过现代工程加固后已安全稳定。'
+          }
+        ],
+        souvenir: { id: 'sv_it', name: '威尼斯彩绘面具', emoji: '🎭', desc: '镶着金边与羽毛的迷你狂欢节面具，神秘又华丽。' },
+        events: [
+          {
+            location: '那不勒斯老街披萨店',
+            emoji: '🍕',
+            title: '窑炉里的玛格丽特披萨',
+            desc: '刚出炉的披萨拉出长长的芝士丝，番茄、罗勒叶和马苏里拉奶酪组成了意大利国旗的颜色！',
+            choices: [
+              { text: '点一份双倍芝士披萨', costCoins: 15, deltaEnergy: 20, deltaMood: 15, result: '热腾腾的披萨下肚，小猫幸福得打起了呼噜！' },
+              { text: '向厨师学习抛面饼绝技', deltaMood: 14, getSouvenir: true, result: '虽然面饼掉在了头上，但逗笑了全场客人，老板送你一个【威尼斯彩绘面具】！' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'egypt',
+        name: '埃及 · 尼罗河落日与金字塔群',
+        shortName: '埃及',
+        flag: '🇪🇬',
+        continent: '非洲',
+        mapPos: { x: 405, y: 162 },
+        skyGradient: 'linear-gradient(180deg, #EA580C 0%, #FDBA74 52%, #FDE68A 100%)',
+        headerBg: '#FFEDD5',
+        desc: '巨大落日沉入金色沙海，吉萨金字塔与远行驼队拉出修长剪影。',
+        food: { name: '蜂蜜椰枣与烤饼', emoji: '🥙', quote: '“香甜软糯的蜜渍椰枣配上刚烤好的口袋饼，沙漠探险能量满分！”' },
+        hat: {
+          label: '👑 法老黄金头饰',
+          svg: `
+            <path d="M20,16 L38,2 L56,16 L52,24 L24,24 Z" fill="#FACC15" stroke="#43362B" stroke-width="2" />
+            <circle cx="38" cy="12" r="3" fill="#2563EB" />
+          `
+        },
+        layers: {
+          // 1. 巨大低垂落日与炽热光晕
+          sky: `
+            <circle cx="620" cy="138" r="88" fill="url(#sunGlow)" />
+            <circle cx="620" cy="138" r="46" fill="#FEF08A" opacity="0.92" />
+          `,
+          // 2. 吉萨三大金字塔（明暗双面受光质感）与狮身人面像
+          far: `
+            <g transform="translate(-40, 0)" stroke="#43362B" stroke-width="2.2" stroke-linejoin="round">
+              <!-- 远景小金字塔 -->
+              <polygon points="150,224 225,142 300,224" fill="#FBBF24" />
+              <polygon points="225,142 300,224 252,224" fill="#D97706" />
+              <!-- 主大金字塔 -->
+              <polygon points="245,224 375,82 505,224" fill="#F59E0B" />
+              <polygon points="375,82 505,224 418,224" fill="#B45309" />
+              <!-- 右侧金字塔 -->
+              <polygon points="455,224 555,118 655,224" fill="#FBBF24" />
+              <polygon points="555,118 655,224 590,224" fill="#D97706" />
+              <!-- 狮身人面像剪影 -->
+              <g transform="translate(615, 174)" fill="#92400E">
+                <path d="M0,50 L85,50 L80,32 L52,32 L46,12 Q36,4 26,12 L22,32 L6,36 Z" />
+              </g>
+            </g>
+          `,
+          // 3. 起伏沙丘脊线与远行驼队剪影
+          mid: `
+            <g transform="translate(-40, 0)">
+              <path d="M0,228 Q180,192 380,224 Q580,196 880,226 L880,262 L0,262 Z" fill="#F59E0B" stroke="#43362B" stroke-width="1.8" />
+              <path d="M0,228 Q180,192 380,224 L320,255 L0,255 Z" fill="#FBBF24" opacity="0.75" />
+              <!-- 沙脊远行驼队剪影 -->
+              <g transform="translate(155, 184)" fill="#78350F">
+                <path d="M0,18 L4,10 L10,12 Q14,4 18,12 L24,10 L26,4 L30,4 L28,14 L25,24 L22,24 L22,17 L10,17 L8,24 L5,24 Z" />
+                <path d="M36,20 L40,12 L46,14 Q50,6 54,14 L60,12 L62,6 L66,6 L64,16 L61,26 L58,26 L58,19 L46,19 L44,26 L41,26 Z" />
+              </g>
+            </g>
+          `,
+          // 4. 近景金色沙地与绿洲椰枣树
+          near: `
+            <g transform="translate(-40, 0)">
+              <path d="M0,254 Q220,244 440,254 T880,250 L880,320 L0,320 Z" fill="#FCD34D" stroke="#43362B" stroke-width="2.5" />
+              <!-- 左侧绿洲椰枣树 -->
+              <g transform="translate(75, 132)" stroke="#43362B" stroke-width="2">
+                <path d="M22,124 Q14,72 28,24" stroke="#78350F" stroke-width="7" fill="none" stroke-linecap="round" />
+                <g class="sway-foliage" style="transform-origin: 28px 24px;" fill="#16A34A">
+                  <path d="M28,24 Q-4,12 -14,32 Q12,28 28,24 Z" />
+                  <path d="M28,24 Q60,10 72,30 Q46,28 28,24 Z" />
+                  <path d="M28,24 Q10,-4 -4,8 Q16,16 28,24 Z" />
+                  <path d="M28,24 Q48,-4 62,8 Q42,16 28,24 Z" />
+                </g>
+              </g>
+            </g>
+          `,
+          // 5. 随风飘拂的金色细沙粒子
+          fx: `
+            <g fill="#FEF3C7">
+              <circle cx="90" cy="240" r="2.2" style="animation: sandDrift 4.2s linear infinite" />
+              <circle cx="240" cy="225" r="2.5" style="animation: sandDrift 5.1s linear 1.1s infinite" />
+              <circle cx="480" cy="235" r="2" style="animation: sandDrift 4.6s linear 2.2s infinite" />
+              <circle cx="620" cy="242" r="2.5" style="animation: sandDrift 5.4s linear 0.6s infinite" />
+            </g>
+          `
+        },
+        landmarks: [
+          {
+            id: 'eg_pyramid',
+            name: '吉萨大金字塔群',
+            emoji: '🏜️',
+            bg: '#FEF3C7',
+            diary: '站在比山还高的巨石金字塔下，小猫觉得自己像一粒小芝麻，沙漠的风吹过发出神秘的嗡嗡声。',
+            trivia: '胡夫金字塔由约 230 万块巨石堆砌而成，平均每块石头重达 2.5 吨，且石缝间精密到连刀片都难以插入。'
+          },
+          {
+            id: 'eg_sphinx',
+            name: '狮身人面像',
+            emoji: '🦁',
+            bg: '#FFEDD5',
+            diary: '小猫蹲在巨大的狮身人面像前比了比体型——嗯，我们拥有同款优雅的坐姿！',
+            trivia: '狮身人面像是直接在整块天然石灰岩山体上雕刻出来的，全长约 73 米。'
+          },
+          {
+            id: 'eg_nile',
+            name: '尼罗河三角帆船日落',
+            emoji: '⛵',
+            bg: '#FEE2E2',
+            diary: '乘坐白色三角帆船顺流而下，夕阳把尼罗河水染成了橘子汽水的颜色。',
+            trivia: '尼罗河全长约 6650 公里，是世界上最长的河流，孕育了灿烂的古埃及文明。'
+          }
+        ],
+        souvenir: { id: 'sv_eg', name: '黄金圣甲虫护身符', emoji: '🪲', desc: '镶嵌着青金石的迷你护身符，象征着太阳与重生。' },
+        events: [
+          {
+            location: '开罗汗哈利利大集市',
+            emoji: '🪔',
+            title: '集市商人的神秘谜题',
+            desc: '一位戴头巾的香料商人看到小猫，笑着拿出三个铜壶：“小猫旅人，猜猜哪只壶里藏着宝石，猜中就送你礼物！”',
+            choices: [
+              { text: '用灵敏的鼻子闻一闻', deltaMood: 15, getSouvenir: true, result: '小猫闻出了中间铜壶有特殊的金属清香！商人惊叹不已，送你【黄金圣甲虫护身符】！' },
+              { text: '用爪子拍拍最左边的大壶', deltaCoins: 25, deltaMood: 10, result: '壶里装满了亮晶晶的金币！商人信守承诺分给了你一袋旅费。' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'kenya',
+        name: '肯尼亚 · 乞力马扎罗稀树草原',
+        shortName: '肯尼亚',
+        flag: '🇰🇪',
+        continent: '非洲',
+        mapPos: { x: 422, y: 215 },
+        skyGradient: 'linear-gradient(180deg, #7C3AED 0%, #F97316 48%, #FDE047 100%)',
+        headerBg: '#ECFCCB',
+        desc: '东非黄昏晚霞下，雪顶乞力马扎罗山与平顶金合欢树守望着大草原。',
+        food: { name: '香甜烤香蕉与芒果拼盘', emoji: '🥭', quote: '“阳光晒熟的热带金芒果，甜滋滋的果汁让小猫元气大增！”' },
+        hat: {
+          label: '🤠 草原狩猎帽',
+          svg: `
+            <ellipse cx="38" cy="11" rx="22" ry="5" fill="#D97706" stroke="#43362B" stroke-width="2" />
+            <path d="M27,11 Q38,0 49,11" fill="#B45309" stroke="#43362B" stroke-width="2" />
+          `
+        },
+        layers: {
+          // 1. 紫罗兰到琥珀橙晚霞与掠过天际的候鸟群
+          sky: `
+            <circle cx="645" cy="128" r="64" fill="url(#sunGlow)" />
+            <circle cx="645" cy="128" r="30" fill="#FEF08A" />
+            <g stroke="#43362B" stroke-width="2" fill="none" stroke-linecap="round">
+              <path d="M185,68 Q192,62 198,68 Q204,62 211,68" />
+              <path d="M218,56 Q224,51 229,56 Q234,51 240,56" />
+              <path d="M245,72 Q250,67 255,72 Q260,67 265,72" />
+            </g>
+          `,
+          // 2. 平顶雪山乞力马扎罗远景
+          far: `
+            <g transform="translate(-40, 0)" stroke="#43362B" stroke-width="2" stroke-linejoin="round">
+              <path d="M160,228 L335,104 L465,104 L650,228 Z" fill="#6366F1" opacity="0.72" />
+              <!-- 乞力马扎罗平顶冰川雪冠 -->
+              <polygon points="292,135 335,104 465,104 508,135 482,142 452,130 420,144 385,130 350,142 320,130" fill="#FFFFFF" />
+            </g>
+          `,
+          // 3. 经典平顶金合欢树剪影与长颈鹿远影
+          mid: `
+            <g transform="translate(-40, 0)" stroke="#43362B" stroke-width="2">
+              <path d="M0,225 Q240,206 480,224 T880,218 L880,260 L0,260 Z" fill="#84CC16" />
+              <!-- 左侧大金合欢树 -->
+              <g transform="translate(115, 130)">
+                <path d="M68,96 L68,36 M68,58 L35,34 M68,54 L102,34" stroke="#43362B" stroke-width="6" stroke-linecap="round" />
+                <ellipse cx="68" cy="28" rx="68" ry="14" fill="#3F6212" />
+                <ellipse cx="42" cy="22" rx="34" ry="10" fill="#4D7C0F" />
+                <ellipse cx="94" cy="22" rx="34" ry="10" fill="#4D7C0F" />
+              </g>
+              <!-- 右侧长颈鹿与小金合欢剪影 -->
+              <g transform="translate(650, 144)" fill="#43362B">
+                <path d="M18,82 L20,46 L14,14 L20,14 L26,44 L36,46 L38,82 L34,82 L32,58 L22,58 L22,82 Z" />
+                <circle cx="15" cy="13" r="4" />
+              </g>
+            </g>
+          `,
+          // 4. 近景草原波浪与摇曳长草丛
+          near: `
+            <g transform="translate(-40, 0)">
+              <path d="M0,254 Q220,244 440,254 T880,250 L880,320 L0,320 Z" fill="#BEF264" stroke="#43362B" stroke-width="2.5" />
+              <!-- 前景草原长草丛 -->
+              <g class="sway-foliage" style="transform-origin: 120px 290px;" stroke="#3F6212" stroke-width="2.5" fill="none" stroke-linecap="round">
+                <path d="M95,295 Q88,268 78,255" />
+                <path d="M105,295 Q105,264 102,248" />
+                <path d="M115,295 Q124,268 134,254" />
+                <path d="M685,292 Q678,265 668,252" />
+                <path d="M698,292 Q702,262 706,246" />
+              </g>
+            </g>
+          `,
+          // 5. 傍晚暖黄草原萤火虫
+          fx: `
+            <g fill="#FEF08A">
+              <circle cx="135" cy="215" r="3" style="animation: fireflyGlow 2.4s infinite" />
+              <circle cx="245" cy="202" r="3.5" style="animation: fireflyGlow 3s 0.8s infinite" />
+              <circle cx="585" cy="208" r="3" style="animation: fireflyGlow 2.6s 1.4s infinite" />
+              <circle cx="695" cy="218" r="3.5" style="animation: fireflyGlow 3.3s 0.3s infinite" />
+            </g>
+          `
+        },
+        landmarks: [
+          {
+            id: 'ke_mara',
+            name: '马赛马拉动物大迁徙',
+            emoji: '🦓',
+            bg: '#ECFCCB',
+            diary: '成千上万只斑马和角马像黑白条纹的河流一样奔过草原，小猫站在吉普车顶看得目瞪口呆！',
+            trivia: '每只斑马身上的条纹都像人类的指纹一样独一无二，还能帮助它们迷惑天敌并驱赶蚊虫。'
+          },
+          {
+            id: 'ke_kili',
+            name: '乞力马扎罗雪山远眺',
+            emoji: '🦒',
+            bg: '#FEF3C7',
+            diary: '在赤道附近居然能看到覆盖着白雪的山顶！一只长颈鹿低下头，好奇地闻了闻我的狩猎帽。',
+            trivia: '长颈鹿的舌头长达 45 至 50 厘米，且呈深蓝紫色，这样可以防止在吃高处树叶时被阳光晒伤。'
+          },
+          {
+            id: 'ke_nakuru',
+            name: '纳库鲁湖火烈鸟群',
+            emoji: '🦩',
+            bg: '#FCE7F3',
+            diary: '整片湖岸都被粉红色的火烈鸟覆盖了，它们单脚站立的样子优雅极了！',
+            trivia: '火烈鸟刚出生时羽毛是灰白色的，它们标志性的粉红色来自食物（螺旋藻和小虾）中的虾青素。'
+          }
+        ],
+        souvenir: { id: 'sv_ke', name: '马赛红格小披风', emoji: '🧣', desc: '鲜艳热情的东非传统格子布，防风又帅气。' },
+        events: [
+          {
+            location: '草原金合欢树下',
+            emoji: '🦁',
+            title: '打哈欠的草原狮王',
+            desc: '午后阳光暖洋洋，一头威风凛凛的雄狮正躺在树荫下打盹，突然睁开一只眼睛看向你。',
+            choices: [
+              { text: '礼貌地叫一声“喵呜”（猫科亲戚你好）', deltaMood: 18, getSouvenir: true, result: '狮王发出低沉的呼噜声表示认可！旁边的向导送你一块【马赛红格小披风】纪念这历史性会面！' },
+              { text: '踮起脚尖悄悄绕道走开', deltaEnergy: 10, deltaMood: 8, result: '猫科动物的潜行技能满分！小猫神不知鬼不觉地安全通过了。' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'iceland',
+        name: '冰岛 · 极光冰川与黑沙滩',
+        shortName: '冰岛',
+        flag: '🇮🇸',
+        continent: '欧洲',
+        mapPos: { x: 315, y: 65 },
+        skyGradient: 'linear-gradient(180deg, #0F172A 0%, #1E1B4B 52%, #065F46 100%)',
+        headerBg: '#E0E7FF',
+        desc: '深邃极夜星空中舞动着翡翠与洋红极光，温暖小木屋亮起灯光。',
+        food: { name: '地热温泉蛋与热可可', emoji: '☕', quote: '“捧着冒热气的棉花糖热可可，小猫从耳朵尖暖到了尾巴尖！”' },
+        hat: {
+          label: '🧶 绒球毛线帽',
+          svg: `
+            <path d="M22,15 Q38,-4 54,15 Z" fill="#38BDF8" stroke="#43362B" stroke-width="2" />
+            <circle cx="38" cy="-2" r="5" fill="#FFFFFF" stroke="#43362B" stroke-width="1.8" />
+          `
+        },
+        layers: {
+          // 1. 深邃极夜星空与双色极光绸带
+          sky: `
+            <g fill="#FFFFFF">
+              <circle cx="110" cy="34" r="2" style="animation: fireflyGlow 2.1s infinite" />
+              <circle cx="220" cy="24" r="1.6" />
+              <circle cx="340" cy="38" r="2.4" style="animation: fireflyGlow 2.8s 0.7s infinite" />
+              <circle cx="510" cy="26" r="2" style="animation: fireflyGlow 2.4s 1.2s infinite" />
+              <circle cx="670" cy="36" r="2.5" style="animation: fireflyGlow 3s 0.4s infinite" />
+            </g>
+            <!-- 多层波浪翡翠绿与洋红极光带 -->
+            <path class="aurora-wave" d="M-20,92 Q150,35 320,88 T660,72 T840,85" fill="none" stroke="#34D399" stroke-width="20" stroke-linecap="round" opacity="0.65" />
+            <path class="aurora-wave" d="M20,108 Q190,55 360,102 T700,88" fill="none" stroke="#E879F9" stroke-width="10" stroke-linecap="round" opacity="0.45" />
+            <path class="aurora-wave" d="M60,76 Q230,28 410,75 T760,64" fill="none" stroke="#A7F3D0" stroke-width="8" stroke-linecap="round" opacity="0.7" />
+          `,
+          // 2. 蓝白晶莹冰川雪山群
+          far: `
+            <g transform="translate(-40, 0)" stroke="#43362B" stroke-width="2" stroke-linejoin="round">
+              <polygon points="80,235 215,105 350,235" fill="#7DD3FC" />
+              <polygon points="215,105 350,235 245,235" fill="#0284C7" opacity="0.55" />
+              <polygon points="270,235 425,88 580,235" fill="#BAE6FD" />
+              <polygon points="425,88 580,235 460,235" fill="#38BDF8" opacity="0.5" />
+              <polygon points="510,235 655,112 800,235" fill="#E0F2FE" />
+            </g>
+          `,
+          // 3. 冰原湖畔与亮着暖灯的北欧小木屋
+          mid: `
+            <g transform="translate(-40, 0)" stroke="#43362B" stroke-width="2">
+              <rect x="0" y="222" width="880" height="36" fill="#0C4A6E" opacity="0.65" stroke="none" />
+              <!-- 温暖灯光小木屋 -->
+              <g transform="translate(575, 174)">
+                <rect x="10" y="22" width="46" height="32" fill="#991B1B" />
+                <polygon points="2,22 33,2 64,22" fill="#FFFFFF" />
+                <!-- 暖黄色小窗户 -->
+                <rect x="20" y="32" width="11" height="11" rx="2" fill="#FDE047" />
+                <rect x="37" y="32" width="11" height="11" rx="2" fill="#FDE047" />
+                <circle cx="33" cy="38" r="24" fill="#FDE047" opacity="0.22" stroke="none" />
+              </g>
+            </g>
+          `,
+          // 4. 近景玄武岩黑沙滩与六边形石柱
+          near: `
+            <g transform="translate(-40, 0)">
+              <path d="M0,254 Q220,244 440,254 T880,250 L880,320 L0,320 Z" fill="#334155" stroke="#0F172A" stroke-width="2.5" />
+              <!-- 左侧六边形玄武岩柱群 -->
+              <g fill="#475569" stroke="#0F172A" stroke-width="2">
+                <rect x="65" y="185" width="16" height="72" rx="2" />
+                <rect x="81" y="170" width="18" height="87" rx="2" fill="#64748B" />
+                <rect x="99" y="196" width="16" height="61" rx="2" />
+                <rect x="115" y="212" width="15" height="45" rx="2" fill="#64748B" />
+              </g>
+              <!-- 沙滩细雪点缀 -->
+              <ellipse cx="210" cy="276" rx="28" ry="5" fill="#E0F2FE" opacity="0.55" />
+              <ellipse cx="640" cy="282" rx="34" ry="6" fill="#E0F2FE" opacity="0.55" />
+            </g>
+          `,
+          // 5. 轻柔飘落的细雪花
+          fx: `
+            <g fill="#FFFFFF">
+              <circle cx="140" cy="18" r="2.8" style="animation: snowFall 5.2s linear infinite" />
+              <circle cx="290" cy="10" r="2.2" style="animation: snowFall 6.5s linear 1.4s infinite" />
+              <circle cx="460" cy="15" r="3" style="animation: snowFall 5.8s linear 2.6s infinite" />
+              <circle cx="630" cy="12" r="2.4" style="animation: snowFall 6.1s linear 0.8s infinite" />
+            </g>
+          `
+        },
+        landmarks: [
+          {
+            id: 'is_aurora',
+            name: '辛格韦德利极光之夜',
+            emoji: '🌌',
+            bg: '#312E81',
+            diary: '绿色的光带像丝绸一样在星空中跳舞，小猫仰着头看得忘记了眨眼，连胡须都结了小霜花！',
+            trivia: '极光是来自太阳的带电粒子流进入地球磁场，与高层大气中的氧原子和氮原子碰撞发光产生的自然奇观。'
+          },
+          {
+            id: 'is_bluelagoon',
+            name: '蓝湖地热温泉',
+            emoji: '♨️',
+            bg: '#CFFAFE',
+            diary: '外面冰天雪地，奶蓝色的温泉水却暖呼呼的！小猫只露出一个小脑袋泡在水里，舒服极了。',
+            trivia: '冰岛地热资源极其丰富，全国近 90% 的房屋供暖和热水都直接来自天然地热能源。'
+          },
+          {
+            id: 'is_blacksand',
+            name: '维克镇黑沙滩与海鹦',
+            emoji: '🐧',
+            bg: '#E2E8F0',
+            diary: '黑曜石般的沙滩上走来一只红嘴巴的海鹦鸟，它摇摇摆摆的样子实在太可爱啦！',
+            trivia: '黑沙滩的黑色“沙子”其实是火山喷发出的炽热熔岩遇到冰冷海水后瞬间冷却碎裂形成的玄武岩颗粒。'
+          }
+        ],
+        souvenir: { id: 'sv_is', name: '极光水晶雪花球', emoji: '🔮', desc: '轻轻摇晃，里面就会飘起翡翠色的极光与细雪。' },
+        events: [
+          {
+            location: '黄金圈间歇泉旁',
+            emoji: '⛲',
+            title: '蓄势待发的史托克间歇泉',
+            desc: '地面上的蓝色泉眼正在咕嘟咕嘟冒泡，周围游客都举起相机屏息等待水柱喷发！',
+            choices: [
+              { text: '蹲在安全线外倒数三二一', deltaMood: 20, getSouvenir: true, result: '轰——水柱冲上 30 米高空！在彩虹水雾中，小猫捡到了一枚【极光水晶雪花球】！' },
+              { text: '利用地热烤一颗温泉蛋', costCoins: 10, deltaEnergy: 22, result: '流心温泉蛋暖胃又补充体力，寒意瞬间一扫而空！' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'brazil',
+        name: '巴西 · 里约热内卢桑巴海岸',
+        shortName: '巴西',
+        flag: '🇧🇷',
+        continent: '美洲',
+        mapPos: { x: 215, y: 245 },
+        skyGradient: 'linear-gradient(180deg, #0284C7 0%, #38BDF8 50%, #A7F3D0 100%)',
+        headerBg: '#DCFCE7',
+        desc: '灿烂热带晴空下，科科瓦多山俯瞰着糖面包山海湾与科帕卡巴纳海滩。',
+        food: { name: '冰爽巴西莓果昔碗', emoji: '🥥', quote: '“紫莹莹的阿萨伊果昔铺满香蕉片和椰蓉，冰爽又充满热带活力！”' },
+        hat: {
+          label: '🪶 狂欢节羽毛饰',
+          svg: `
+            <path d="M38,10 Q32,-6 26,-2 Q34,4 38,10" fill="#F43F5E" stroke="#43362B" stroke-width="1.6" />
+            <path d="M38,10 Q38,-8 44,-4 Q42,4 38,10" fill="#FACC15" stroke="#43362B" stroke-width="1.6" />
+          `
+        },
+        layers: {
+          // 1. 灿烂热带艳阳与洁白积云
+          sky: `
+            <circle cx="670" cy="56" r="48" fill="url(#sunGlow)" />
+            <circle cx="670" cy="56" r="22" fill="#FEF08A" />
+            <g class="cloud-drift" opacity="0.92">
+              <path d="M120,64 Q142,42 170,54 Q196,38 225,56 Q244,56 244,72 L114,72 Q108,64 120,64 Z" fill="#FFFFFF" />
+              <path d="M475,46 Q495,30 520,40 Q545,26 572,42 L468,50 Z" fill="#FFFFFF" />
+            </g>
+          `,
+          // 2. 科科瓦多山顶基督像与糖面包山海湾
+          far: `
+            <g transform="translate(-40, 0)" stroke="#43362B" stroke-width="2" stroke-linejoin="round">
+              <!-- 科科瓦多山峰 -->
+              <polygon points="110,224 235,98 360,224" fill="#16A34A" />
+              <!-- 山顶基督像张开双臂剪影 -->
+              <g transform="translate(221, 66)" fill="#FFFFFF">
+                <rect x="10" y="8" width="8" height="24" rx="2" />
+                <rect x="0" y="12" width="28" height="5" rx="2" />
+                <circle cx="14" cy="5" r="3.5" />
+              </g>
+              <!-- 糖面包山圆顶山峰 -->
+              <path d="M490,224 Q555,95 620,224 Z" fill="#22C55E" />
+              <path d="M585,224 Q645,132 705,224 Z" fill="#15803D" />
+            </g>
+          `,
+          // 3. 大西洋碧蓝海浪与白色帆船
+          mid: `
+            <g transform="translate(-40, 0)">
+              <rect x="0" y="216" width="880" height="42" fill="#0EA5E9" />
+              <path d="M40,228 Q120,222 200,228 T360,228 T520,228 T680,228 T840,228" fill="none" stroke="#BAE6FD" stroke-width="2.5" stroke-linecap="round" />
+              <!-- 远海小白帆船 -->
+              <g transform="translate(425, 194)" stroke="#43362B" stroke-width="1.6">
+                <polygon points="14,0 14,20 2,20" fill="#FFFFFF" />
+                <polygon points="16,4 26,20 16,20" fill="#FDE047" />
+                <path d="M0,21 L28,21 L24,26 L4,26 Z" fill="#EF4444" />
+              </g>
+            </g>
+          `,
+          // 4. 近景科帕卡巴纳黑白波浪纹海滨步道与摇曳椰子树
+          near: `
+            <g transform="translate(-40, 0)">
+              <!-- 金色沙滩与黑白波浪海滨步道 -->
+              <path d="M0,254 Q220,244 440,254 T880,250 L880,320 L0,320 Z" fill="#FDE047" stroke="#43362B" stroke-width="2.5" />
+              <path d="M0,264 Q220,254 440,264 T880,260 L880,320 L0,320 Z" fill="#FFFFFF" stroke="#43362B" stroke-width="2" />
+              <!-- 标志性黑白波浪地砖图案 -->
+              <path d="M0,282 Q55,270 110,282 T220,282 T330,282 T440,282 T550,282 T660,282 T770,282 T880,282" fill="none" stroke="#1E293B" stroke-width="7" />
+              <path d="M0,302 Q55,290 110,302 T220,302 T330,302 T440,302 T550,302 T660,302 T770,302 T880,302" fill="none" stroke="#1E293B" stroke-width="7" />
+              <!-- 右侧摇曳椰子树 -->
+              <g transform="translate(730, 122)" stroke="#43362B" stroke-width="2">
+                <path d="M24,136 Q34,82 18,28" stroke="#78350F" stroke-width="7" fill="none" stroke-linecap="round" />
+                <g class="sway-foliage" style="transform-origin: 18px 28px;" fill="#16A34A">
+                  <path d="M18,28 Q-16,16 -26,36 Q2,32 18,28 Z" />
+                  <path d="M18,28 Q52,14 64,34 Q36,32 18,28 Z" />
+                  <path d="M18,28 Q0,-2 -14,10 Q6,18 18,28 Z" />
+                  <path d="M18,28 Q40,-2 54,10 Q32,18 18,28 Z" />
+                </g>
+              </g>
+            </g>
+          `,
+          // 5. 热情桑巴五彩光点粒子
+          fx: `
+            <g>
+              <circle cx="165" cy="185" r="3.5" fill="#F43F5E" style="animation: fireflyGlow 2.2s infinite" />
+              <circle cx="295" cy="175" r="3" fill="#FACC15" style="animation: fireflyGlow 2.7s 0.6s infinite" />
+              <circle cx="545" cy="182" r="3.5" fill="#38BDF8" style="animation: fireflyGlow 2.4s 1.1s infinite" />
+              <circle cx="655" cy="172" r="3" fill="#A855F7" style="animation: fireflyGlow 2.9s 0.3s infinite" />
+            </g>
+          `
+        },
+        landmarks: [
+          {
+            id: 'br_iguazu',
+            name: '伊瓜苏大瀑布',
+            emoji: '🌊',
+            bg: '#DBEAFE',
+            diary: '275 道瀑布同时奔腾而下，水雾里架起了一道巨大的双彩虹，小猫的毛发都被水汽打湿啦！',
+            trivia: '伊瓜苏瀑布宽达 2.7 公里，是世界上最宽的瀑布群之一，跨越巴西和阿根廷两国边境。'
+          },
+          {
+            id: 'br_amazon',
+            name: '亚马逊雨林巨嘴鸟',
+            emoji: '🦜',
+            bg: '#DCFCE7',
+            diary: '头顶巨大的王莲叶片像绿色小船，树枝上一只拥有彩虹大嘴巴的巨嘴鸟正在和小猫对唱！',
+            trivia: '亚马逊雨林拥有地球上最丰富的生物多样性，全球约十分之一的已知物种都生活在这里。'
+          },
+          {
+            id: 'br_rio',
+            name: '里约科帕卡巴纳海滩',
+            emoji: '🏖️',
+            bg: '#FEF9C3',
+            diary: '小猫在黑白波浪纹的海滨步道上踩着桑巴节奏跳舞，喝了一大口冰凉的鲜椰子汁！',
+            trivia: '巴西拥有世界闻名的狂欢节文化，桑巴舞融合了非洲鼓乐与欧洲舞步的独特韵律。'
+          }
+        ],
+        souvenir: { id: 'sv_br', name: '彩虹巨嘴鸟羽毛笔', emoji: '🪶', desc: '色彩斑斓的幸运羽毛，用来写旅行日记最合适不过。' },
+        events: [
+          {
+            location: '里约街头桑巴派对',
+            emoji: '🥁',
+            title: '欢快的桑巴鼓点游行',
+            desc: '五彩缤纷的花车驶过街头，热情的舞者递给小猫一对迷你沙锤，邀请你加入队伍！',
+            choices: [
+              { text: '跟着节奏摇动沙锤跳起猫猫舞', deltaMood: 22, getSouvenir: true, result: '小猫的“喵呜桑巴”点燃了全场欢呼！领舞姐姐送你一根【彩虹巨嘴鸟羽毛笔】！' },
+              { text: '在路边小摊喝杯巴西莓果昔', costCoins: 12, deltaEnergy: 20, deltaMood: 12, result: '冰爽浓郁的阿萨伊果碗瞬间恢复了满满元气！' }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const TOTAL_LANDMARKS = DESTINATIONS.reduce((sum, d) => sum + d.landmarks.length, 0);
+    const STORAGE_KEY = 'kitty_world_tour_v2';
+    const LEGACY_KEY = 'kitty_world_tour_v1';
+
+    // ==================== 2. 存档管理（支持 v1 -> v2 自动迁移与容错） ====================
+    const DEFAULT_STATE = {
+      schemaVersion: 2,
+      energy: 100,
+      maxEnergy: 100,
+      mood: 90,
+      coins: 120,
+      currentDestId: 'china',
+      unlockedLandmarks: [],
+      collectedSouvenirs: [],
+      soundEnabled: true,
+      continentFilter: 'ALL'
+    };
+
+    let state = loadState();
+    let isBusy = false;
+    let currentCollectionTab = 'postcards';
+
+    function loadState() {
+      try {
+        const rawV2 = localStorage.getItem(STORAGE_KEY);
+        if (rawV2) {
+          const parsed = JSON.parse(rawV2);
+          return sanitizeState({ ...DEFAULT_STATE, ...parsed, schemaVersion: 2 });
+        }
+      } catch (e) {
+        console.warn('v2 存档解析异常，尝试回退读取旧版存档:', e);
+      }
+      try {
+        const rawV1 = localStorage.getItem(LEGACY_KEY);
+        if (rawV1) {
+          const parsedV1 = JSON.parse(rawV1);
+          const migrated = sanitizeState({ ...DEFAULT_STATE, ...parsedV1, schemaVersion: 2 });
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+          } catch (e) {
+            console.warn('旧版存档迁移写入受限:', e);
+          }
+          return migrated;
+        }
+      } catch (e) {
+        console.warn('旧版存档解析异常，已安全回退至初始手账:', e);
+      }
+      return { ...DEFAULT_STATE };
+    }
+
+    function sanitizeState(s) {
+      const validDestIds = new Set(DESTINATIONS.map(d => d.id));
+      const validLandmarkIds = new Set(DESTINATIONS.flatMap(d => d.landmarks.map(l => l.id)));
+      const validSouvenirIds = new Set(DESTINATIONS.map(d => d.souvenir.id));
+      const toFiniteNumber = (value, fallback) => {
+        const n = Number(value);
+        return Number.isFinite(n) ? n : fallback;
+      };
+
+      return {
+        ...s,
+        energy: Math.max(0, Math.min(100, Math.floor(toFiniteNumber(s.energy, 0)))),
+        maxEnergy: 100,
+        mood: Math.max(0, Math.min(100, Math.floor(toFiniteNumber(s.mood, 80)))),
+        coins: Math.max(0, Math.floor(toFiniteNumber(s.coins, 0))),
+        currentDestId: validDestIds.has(s.currentDestId) ? s.currentDestId : 'china',
+        unlockedLandmarks: Array.isArray(s.unlockedLandmarks)
+          ? [...new Set(s.unlockedLandmarks.filter(id => validLandmarkIds.has(id)))]
+          : [],
+        collectedSouvenirs: Array.isArray(s.collectedSouvenirs)
+          ? [...new Set(s.collectedSouvenirs.filter(id => validSouvenirIds.has(id)))]
+          : [],
+        soundEnabled: Boolean(s.soundEnabled)
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('本地存储写入受限:', e);
+      }
+    }
+
+    // ==================== 3. Web Audio 合成音效器 ====================
+    const SoundEngine = {
+      ctx: null,
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+      play(type) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+
+        try {
+          const now = ctx.currentTime;
+          if (type === 'click') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(540, now);
+            osc.frequency.exponentialRampToValueAtTime(720, now + 0.07);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.07);
+          } else if (type === 'walk_step') {
+            // 轻快短促的猫步与足尖轻触音（带最小触发间隔节流，防止高频连续触发）
+            const minGapMs = 230;
+            const nowMs = performance.now();
+            if (nowMs - (this._lastWalkStepAt || 0) < minGapMs) return;
+            this._lastWalkStepAt = nowMs;
+
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(440, now + 0.045);
+            gain.gain.setValueAtTime(0.055, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.045);
+          } else if (type === 'meow') {
+            // 软萌轻快的猫叫提示音
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
+            osc.frequency.exponentialRampToValueAtTime(490, now + 0.24);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.25);
+          } else if (type === 'purr') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.linearRampToValueAtTime(175, now + 0.35);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.35);
+          } else if (type === 'discover') {
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(freq, now + idx * 0.08);
+              g.gain.setValueAtTime(0.11, now + idx * 0.08);
+              g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
+              o.connect(g);
+              g.connect(ctx.destination);
+              o.start(now + idx * 0.08);
+              o.stop(now + idx * 0.08 + 0.22);
+            });
+          } else if (type === 'event') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(554.37, now + 0.09);
+            osc.frequency.setValueAtTime(659.25, now + 0.18);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.32);
+          }
+        } catch (e) {}
+      },
+      toggle() {
+        state.soundEnabled = !state.soundEnabled;
+        saveState();
+        updateTopBar();
+        if (state.soundEnabled) this.play('click');
+        showToast(state.soundEnabled ? '🔊 手账音效已开启' : '🔇 已切换为静音模式');
+      }
+    };
+
+    // ==================== 4. 界面渲染与多层景深舞台控制 ====================
+    function getCurrentDest() {
+      return DESTINATIONS.find(d => d.id === state.currentDestId) || DESTINATIONS[0];
+    }
+
+    function setCatState(mode) {
+      const cat = document.getElementById('kitty-character');
+      const eyesAwake = document.getElementById('cat-eyes-awake');
+      const eyesSleep = document.getElementById('cat-eyes-sleep');
+
+      cat.classList.remove('state-idle', 'state-walk', 'state-happy', 'state-nap');
+      cat.classList.add(`state-${mode}`);
+
+      if (mode === 'nap') {
+        eyesAwake.classList.add('hidden');
+        eyesSleep.classList.remove('hidden');
+      } else {
+        eyesSleep.classList.add('hidden');
+        eyesAwake.classList.remove('hidden');
+      }
+    }
+
+    function updateTopBar() {
+      const dest = getCurrentDest();
+      document.getElementById('header-flag').textContent = dest.flag;
+      document.getElementById('header-dest-short').textContent = dest.shortName;
+
+      document.getElementById('stat-energy').textContent = `${state.energy}/${state.maxEnergy}`;
+      document.getElementById('stat-mood').textContent = state.mood;
+      document.getElementById('stat-mood-icon').textContent = state.mood >= 80 ? '😻' : (state.mood >= 45 ? '😺' : '😿');
+      document.getElementById('stat-coins').textContent = state.coins;
+      document.getElementById('stat-landmarks').textContent = `${state.unlockedLandmarks.length}/${TOTAL_LANDMARKS}`;
+      document.getElementById('btn-sound').textContent = state.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('bag-badge').textContent = `明信片 ${state.unlockedLandmarks.length} · 纪念品 ${state.collectedSouvenirs.length}`;
+      document.getElementById('btn-feast-name').textContent = `${dest.food.emoji} 尝鲜美食`;
+    }
+
+    function renderStage(animateFade = false) {
+      const dest = getCurrentDest();
+      document.getElementById('dest-flag').textContent = dest.flag;
+      document.getElementById('dest-name').textContent = dest.name;
+      document.getElementById('dest-continent').textContent = dest.continent;
+      document.getElementById('dest-desc').textContent = dest.desc;
+      document.getElementById('stage-header').style.backgroundColor = dest.headerBg;
+      document.getElementById('scene-canvas-wrapper').style.background = dest.skyGradient;
+
+      // 注入 5 层景深矢量画面
+      const layerIds = ['sky', 'far', 'mid', 'near', 'fx'];
+      layerIds.forEach(key => {
+        const el = document.getElementById(`layer-${key}`);
+        el.innerHTML = dest.layers[key] || '';
+        el.style.transform = 'translate(0px, 0px)';
+        if (animateFade) {
+          el.classList.remove('scene-fade');
+          void el.offsetWidth;
+          el.classList.add('scene-fade');
+        }
+      });
+
+      // 更新小猫当地专属帽子与角标
+      document.getElementById('cat-hat-layer').innerHTML = dest.hat.svg;
+      document.getElementById('hat-badge').textContent = dest.hat.label;
+
+      // 更新区域探索度进度条
+      const unlockedHere = dest.landmarks.filter(l => state.unlockedLandmarks.includes(l.id));
+      const pct = Math.round((unlockedHere.length / dest.landmarks.length) * 100);
+      document.getElementById('dest-progress-text').textContent = `${unlockedHere.length} / ${dest.landmarks.length}`;
+      document.getElementById('dest-progress-bar').style.width = `${pct}%`;
+
+      // 当地名胜缩略胶囊
+      const pillsEl = document.getElementById('dest-landmarks-pills');
+      pillsEl.innerHTML = dest.landmarks.map(lm => {
+        const isUnlocked = state.unlockedLandmarks.includes(lm.id);
+        return `
+          <button onclick="${isUnlocked ? `viewPostcardDetail('${lm.id}')` : `showToast('还未探索到【${lm.name}】，快点击出发漫步吧！')`}"
+            class="shrink-0 text-xs px-2.5 py-1 rounded-full border border-[#43362B] font-bold flex items-center gap-1 transition ${
+              isUnlocked ? 'bg-amber-200 text-[#43362B] hover:bg-amber-300' : 'bg-stone-200/75 text-stone-500'
+            }">
+            <span>${isUnlocked ? lm.emoji : '❓'}</span>
+            <span>${isUnlocked ? lm.name : '未探索景点'}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCountrySelector() {
+      const container = document.getElementById('country-selector');
+      const filtered = state.continentFilter === 'ALL'
+        ? DESTINATIONS
+        : DESTINATIONS.filter(d => d.continent === state.continentFilter);
+
+      container.innerHTML = filtered.map(dest => {
+        const isSelected = dest.id === state.currentDestId;
+        const unlockedCount = dest.landmarks.filter(l => state.unlockedLandmarks.includes(l.id)).length;
+        const isCompleted = unlockedCount === dest.landmarks.length;
+
+        return `
+          <button onclick="selectDestination('${dest.id}')"
+            class="p-2 rounded-xl border-2 border-[#43362B] text-left flex items-center justify-between transition ${
+              isSelected
+                ? 'bg-amber-300 shadow-[2px_2px_0px_#43362B] -translate-y-0.5'
+                : 'bg-white hover:bg-amber-50'
+            }">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-lg sm:text-xl shrink-0">${dest.flag}</span>
+              <div class="truncate">
+                <div class="font-black text-xs sm:text-sm truncate">${dest.shortName}</div>
+                <div class="text-[10px] text-[#7D6E60]">${dest.continent}</div>
+              </div>
+            </div>
+            <span class="text-[10px] font-black px-1.5 py-0.5 rounded-md border border-[#43362B] shrink-0 ${
+              isCompleted ? 'bg-emerald-300' : 'bg-[#FAF6F0]'
+            }">
+              ${isCompleted ? '★满' : `${unlockedCount}/${dest.landmarks.length}`}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.continent-tab').forEach(btn => {
+        const active = btn.dataset.cont === state.continentFilter;
+        btn.className = `continent-tab px-2 py-0.5 rounded-md font-bold transition ${
+          active ? 'bg-[#43362B] text-white' : 'bg-amber-100 text-[#43362B] hover:bg-amber-200'
+        }`;
+      });
+    }
+
+    function filterContinent(cont) {
+      SoundEngine.play('click');
+      state.continentFilter = cont;
+      renderCountrySelector();
+    }
+
+    function selectDestination(destId) {
+      if (isBusy || state.currentDestId === destId) return;
+      // 确保任一弹窗未处于遮挡状态，保持状态机与界面同步
+      if (hasOpenModal()) return;
+      SoundEngine.play('meow');
+      state.currentDestId = destId;
+      saveState();
+
+      const dest = getCurrentDest();
+      setCatState('happy');
+      setTimeout(() => { if (!isBusy) setCatState('idle'); }, 1100);
+
+      setKittyBubble(`“出发去${dest.shortName}啦！换上了【${dest.hat.label.split(' ')[1]}】，准备探险！”`);
+      updateTopBar();
+      renderStage(true);
+      renderCountrySelector();
+    }
+
+    function setKittyBubble(text) {
+      const bubble = document.getElementById('kitty-bubble');
+      bubble.classList.remove('pop-in');
+      void bubble.offsetWidth;
+      bubble.textContent = text;
+      bubble.classList.add('pop-in');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('opacity-0', 'translate-y-4');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-4');
+      }, 2500);
+    }
+
+    // ==================== 5. 核心玩法循环：漫步探索与视差滚动联动 ====================
+    function hasOpenModal() {
+      return ['modal-map', 'modal-postcard', 'modal-event', 'modal-collection'].some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+    }
+
+    function setActionButtonsDisabled(disabled) {
+      const exploreBtn = document.getElementById('btn-explore');
+      const napBtn = document.getElementById('btn-nap');
+      const feastBtn = document.getElementById('btn-feast');
+
+      if (disabled) {
+        exploreBtn.disabled = true;
+        napBtn.disabled = true;
+        feastBtn.disabled = true;
+        return;
+      }
+
+      // 极端零资源与满状态明确禁用提示，保持「草地打盹」作为零成本安全出口
+      const noEnergyForWalk = state.energy < 15;
+      const noCoinsForFeast = state.coins < 12;
+      const alreadyFullEnergy = state.energy >= state.maxEnergy;
+      const alreadyFullFood = state.energy >= state.maxEnergy && state.mood >= 100;
+
+      exploreBtn.disabled = noEnergyForWalk;
+      if (state.energy === 0 && state.coins === 0) {
+        exploreBtn.title = '体力为 0 且金币为 0：请先点击右侧【草地打盹】免费恢复体力';
+      } else if (noEnergyForWalk) {
+        exploreBtn.title = `体力不足 15 点（当前 ${state.energy}），请先草地打盹或享用美食`;
+      } else {
+        exploreBtn.title = '消耗 15 点体力出发漫步探索';
+      }
+
+      napBtn.disabled = alreadyFullEnergy;
+      napBtn.title = alreadyFullEnergy ? '体力已满，无需打盹' : '免费小憩，恢复 +25 点体力';
+
+      feastBtn.disabled = alreadyFullFood || noCoinsForFeast;
+      if (state.energy === 0 && state.coins === 0) {
+        feastBtn.title = '金币不足 12 枚：请先点击【草地打盹】免费恢复体力再去探险赚金币';
+      } else if (noCoinsForFeast) {
+        feastBtn.title = `金币不足 12 枚（当前 ${state.coins}），建议先免费草地打盹再去漫步`;
+      } else if (alreadyFullFood) {
+        feastBtn.title = '体力和心情均已满分';
+      } else {
+        feastBtn.title = '花费 12 金币享用当地特产美食，回满体力并 +12 心情';
+      }
+    }
+
+    function renderAll(animateStageFade = false) {
+      updateTopBar();
+      renderStage(animateStageFade);
+      renderCountrySelector();
+      setActionButtonsDisabled(isBusy);
+    }
+
+    function commitState(updater, options = {}) {
+      const { animateStageFade = false, persist = true } = options;
+      if (typeof updater === 'function') {
+        updater(state);
+      }
+      state = sanitizeState(state);
+      if (persist) {
+        saveState();
+      }
+      renderAll(animateStageFade);
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    /**
+     * 统一漫步控制器（WalkController）：
+     * - 统一 requestAnimationFrame 驱动 easeInOutCubic 进度与远/中/近景视差
+     * - 统一步相 phase 驱动躯干步频、前爪抬落、背包摆动与足尖尘埃（着地出尘、腾空收尘）
+     * - 统一 cleanup() 清理 raf、步频音效节流与微粒残留，保证 finishWalk 后再弹出弹窗
+     */
+    const WalkController = {
+      rafId: null,
+      finishTimer: null,
+      active: false,
+      onComplete: null,
+
+      applyPhaseVisuals(phase, linearRatio, easedRatio) {
+        const cat = document.getElementById('kitty-character');
+        const backpack = document.querySelector('#kitty-character .cat-backpack');
+        const pawLeft = document.querySelector('#kitty-character .cat-paw-left');
+        const pawRight = document.querySelector('#kitty-character .cat-paw-right');
+        const dust1 = document.querySelectorAll('#kitty-character .walk-dust-puff')[0];
+        const dust2 = document.querySelectorAll('#kitty-character .walk-dust-puff')[1];
+
+        // 步相正弦与余弦分量（phase 以弧度推进，每 2π 为一个完整双步周期）
+        const sinP = Math.sin(phase);
+        const cosP = Math.cos(phase);
+        const liftLeft = Math.max(0, -sinP);
+        const liftRight = Math.max(0, sinP);
+
+        const bodyY = 168 - Math.abs(sinP) * 9;
+        const bodyTilt = cosP * 3.5;
+        if (cat) {
+          cat.style.transform = `translate(365px, ${bodyY.toFixed(1)}px) rotate(${bodyTilt.toFixed(1)}deg) scaleY(${(1 + Math.abs(sinP) * 0.025).toFixed(3)})`;
+        }
+
+        if (backpack) {
+          const swingDeg = -cosP * 7.5;
+          backpack.style.transform = `rotate(${swingDeg.toFixed(1)}deg)`;
+        }
+
+        if (pawLeft) {
+          pawLeft.style.transform = `translate(${(liftLeft * 4).toFixed(1)}px, ${(-liftLeft * 5.5).toFixed(1)}px) rotate(${(-liftLeft * 14).toFixed(1)}deg)`;
+        }
+        if (pawRight) {
+          pawRight.style.transform = `translate(${(-liftRight * 4).toFixed(1)}px, ${(-liftRight * 5.5).toFixed(1)}px) rotate(${(liftRight * 14).toFixed(1)}deg)`;
+        }
+
+        // 着地瞬间出尘（爪子接近着地且向下运动），腾空瞬间收尘
+        const leftTouchDown = liftLeft < 0.22 && sinP >= 0;
+        const rightTouchDown = liftRight < 0.22 && sinP <= 0;
+
+        if (dust1) {
+          if (leftTouchDown && linearRatio < 0.96) {
+            const p = 1 - liftLeft / 0.22;
+            dust1.style.opacity = ((1 - p) * 0.72).toFixed(2);
+            dust1.style.transform = `translate(${(-p * 18).toFixed(1)}px, ${(-p * 8).toFixed(1)}px) scale(${(0.5 + p * 0.8).toFixed(2)})`;
+          } else {
+            dust1.style.opacity = '0';
+            dust1.style.transform = 'translate(0px, 0px) scale(0.4)';
+          }
+        }
+
+        if (dust2) {
+          if (rightTouchDown && linearRatio < 0.96) {
+            const p = 1 - liftRight / 0.22;
+            dust2.style.opacity = ((1 - p) * 0.68).toFixed(2);
+            dust2.style.transform = `translate(${(-p * 16).toFixed(1)}px, ${(-p * 7).toFixed(1)}px) scale(${(0.5 + p * 0.75).toFixed(2)})`;
+          } else {
+            dust2.style.opacity = '0';
+            dust2.style.transform = 'translate(0px, 0px) scale(0.4)';
+          }
+        }
+
+        // 远 / 中 / 近景分层视差推进
+        const farEl = document.getElementById('layer-far');
+        const midEl = document.getElementById('layer-mid');
+        const nearEl = document.getElementById('layer-near');
+        const bob = sinP * 1.4;
+
+        if (farEl) farEl.style.transform = `translate(${(-easedRatio * 14).toFixed(1)}px, ${(bob * 0.35).toFixed(1)}px)`;
+        if (midEl) midEl.style.transform = `translate(${(-easedRatio * 34).toFixed(1)}px, ${(bob * 0.65).toFixed(1)}px)`;
+        if (nearEl) nearEl.style.transform = `translate(${(-easedRatio * 58).toFixed(1)}px, ${bob.toFixed(1)}px)`;
+      },
+
+      resetVisuals() {
+        const cat = document.getElementById('kitty-character');
+        const backpack = document.querySelector('#kitty-character .cat-backpack');
+        const pawLeft = document.querySelector('#kitty-character .cat-paw-left');
+        const pawRight = document.querySelector('#kitty-character .cat-paw-right');
+        const dusts = document.querySelectorAll('#kitty-character .walk-dust-puff');
+
+        if (cat) cat.style.transform = '';
+        if (backpack) backpack.style.transform = '';
+        if (pawLeft) pawLeft.style.transform = '';
+        if (pawRight) pawRight.style.transform = '';
+        dusts.forEach(d => {
+          d.style.opacity = '0';
+          d.style.transform = 'translate(0px, 0px) scale(0.4)';
+        });
+
+        ['layer-far', 'layer-mid', 'layer-near'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.style.transition = 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
+          el.style.transform = 'translate(0px, 0px)';
+          setTimeout(() => { el.style.transition = ''; }, 380);
+        });
+      },
+
+      cleanup() {
+        if (this.rafId !== null) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+        if (this.finishTimer !== null) {
+          clearTimeout(this.finishTimer);
+          this.finishTimer = null;
+        }
+        this.active = false;
+        SoundEngine._lastWalkStepAt = 0;
+      },
+
+      start(dest, onComplete) {
+        this.cleanup();
+        this.active = true;
+        this.onComplete = onComplete;
+
+        const overlay = document.getElementById('exploring-overlay');
+        const bar = document.getElementById('explore-bar');
+        const pctText = document.getElementById('explore-percent');
+        const stepText = document.getElementById('explore-step-text');
+        const distBadge = document.getElementById('explore-distance-badge');
+
+        const totalKm = 1.2;
+        const durationMs = 1220;
+        const stepCadenceMs = 240;
+        const startTime = performance.now();
+        let lastStepAudioAt = 0;
+        let stagePhase = -1;
+
+        overlay.classList.remove('hidden');
+        bar.style.width = '0%';
+        pctText.textContent = '0%';
+        distBadge.textContent = `0.0 / ${totalKm.toFixed(1)} km`;
+        stepText.textContent = `🧭 小猫正背着小竹篓漫步在${dest.shortName}街头...`;
+
+        const tick = (now) => {
+          if (!this.active) return;
+
+          const elapsed = now - startTime;
+          const linearRatio = Math.min(1, elapsed / durationMs);
+          const easedRatio = easeInOutCubic(linearRatio);
+          // 以时间与缓动混合推进步相，确保起步轻快、行进平稳
+          const phase = (elapsed / 420) * Math.PI * 2;
+          const pct = Math.round(easedRatio * 100);
+          const currentKm = (totalKm * easedRatio).toFixed(1);
+
+          bar.style.width = `${pct}%`;
+          pctText.textContent = `${pct}%`;
+          distBadge.textContent = `${currentKm} / ${totalKm.toFixed(1)} km`;
+          this.applyPhaseVisuals(phase, linearRatio, easedRatio);
+
+          if (linearRatio < 0.92 && now - lastStepAudioAt >= stepCadenceMs) {
+            lastStepAudioAt = now;
+            SoundEngine.play('walk_step');
+          }
+
+          if (linearRatio >= 0.35 && linearRatio < 0.72 && stagePhase < 1) {
+            stagePhase = 1;
+            stepText.textContent = `🐾 顺着当地人的指引穿过小巷，风景在眼前徐徐展开...`;
+            setKittyBubble(`“哇！这里的空气和光影真特别呀~”`);
+          } else if (linearRatio >= 0.72 && stagePhase < 2) {
+            stagePhase = 2;
+            stepText.textContent = `✨ 即将抵达风景点！前方好像有惊喜在等待...`;
+            setKittyBubble(`“喵！好像发现了什么有趣的事物！”`);
+          }
+
+          if (linearRatio < 1) {
+            this.rafId = requestAnimationFrame(tick);
+          } else {
+            this.finish(dest, totalKm);
+          }
+        };
+
+        this.rafId = requestAnimationFrame(tick);
+      },
+
+      finish(dest, totalKm) {
+        if (!this.active) return;
+        const overlay = document.getElementById('exploring-overlay');
+        const bar = document.getElementById('explore-bar');
+        const pctText = document.getElementById('explore-percent');
+        const distBadge = document.getElementById('explore-distance-badge');
+        const callback = this.onComplete;
+
+        // 强制清理所有 raf 与步频计时器，并精确规整最终里程与视差
+        this.cleanup();
+        bar.style.width = '100%';
+        pctText.textContent = '100%';
+        distBadge.textContent = `${totalKm.toFixed(1)} / ${totalKm.toFixed(1)} km`;
+
+        this.finishTimer = setTimeout(() => {
+          this.finishTimer = null;
+          overlay.classList.add('hidden');
+          bar.style.width = '0%';
+          distBadge.textContent = `0.0 / ${totalKm.toFixed(1)} km`;
+          this.resetVisuals();
+          setCatState('idle');
+          isBusy = false;
+          setActionButtonsDisabled(false);
+
+          if (typeof callback === 'function') {
+            callback(dest);
+          }
+        }, 120);
+      }
+    };
+
+    function startExplore() {
+      if (isBusy || hasOpenModal()) return;
+      if (state.energy < 15) {
+        SoundEngine.play('click');
+        if (state.energy === 0 && state.coins === 0) {
+          showToast('🌿 体力与金币都用完啦！点击【草地打盹】免费恢复 +25⚡ 即可继续漫步~');
+        } else {
+          showToast('⚡ 体力不足 15 点啦！可免费【草地打盹】或【尝鲜美食】恢复~');
+        }
+        setKittyBubble('“喵呜…走不动啦，先在草地上打个小盹恢复精力吧…”');
+        return;
+      }
+
+      SoundEngine.play('meow');
+      isBusy = true;
+      commitState(s => {
+        s.energy = Math.max(0, s.energy - 15);
+      });
+
+      const dest = getCurrentDest();
+      setActionButtonsDisabled(true);
+      setCatState('walk');
+      setKittyBubble(`“左脚右脚，出发去看看${dest.shortName}的风景~”`);
+
+      WalkController.start(dest, (finishedDest) => {
+        resolveExploration(finishedDest);
+      });
+    }
+
+    function resolveExploration(dest) {
+      const unvisited = dest.landmarks.filter(l => !state.unlockedLandmarks.includes(l.id));
+      const allCollected = state.unlockedLandmarks.length >= TOTAL_LANDMARKS;
+      const discoverProb = allCollected ? 0.45 : (unvisited.length > 0 ? 0.78 : 0.35);
+
+      if (Math.random() < discoverProb) {
+        const pool = unvisited.length > 0 ? unvisited : dest.landmarks;
+        const chosenLandmark = pool[Math.floor(Math.random() * pool.length)];
+
+        const isNew = !state.unlockedLandmarks.includes(chosenLandmark.id);
+        const moodBonus = state.mood >= 80 ? 5 : 0;
+        const coinReward = (isNew ? 30 : 15) + moodBonus;
+        const moodReward = isNew ? 10 : 5;
+
+        let newlyCompletedAll = false;
+        commitState(s => {
+          if (isNew) {
+            s.unlockedLandmarks.push(chosenLandmark.id);
+            newlyCompletedAll = s.unlockedLandmarks.length >= TOTAL_LANDMARKS;
+          }
+          s.coins = Math.max(0, s.coins + coinReward);
+          s.mood = Math.max(0, Math.min(100, s.mood + moodReward));
+        });
+
+        setCatState('happy');
+        setTimeout(() => { if (!isBusy) setCatState('idle'); }, 1500);
+
+        SoundEngine.play('discover');
+        showPostcardModal(dest, chosenLandmark, isNew, coinReward, moodReward);
+
+        if (newlyCompletedAll) {
+          showToast(`🏆 恭喜达成全 ${TOTAL_LANDMARKS} 处世界风景名胜全收集成就！仍可重游与收集奇遇纪念品`);
+          setKittyBubble(`“喵呜！！全套 ${TOTAL_LANDMARKS} 张世界明信片集齐啦！我们一起重游盖章、集齐纪念品吧！”`);
+        } else if (allCollected) {
+          setKittyBubble(`“全图鉴已达成！在${chosenLandmark.name}又盖下了一枚纪念印章~”`);
+        } else {
+          setKittyBubble(`“太棒啦！在${chosenLandmark.name}拍到了超好看的明信片！”`);
+        }
+      } else {
+        const ev = dest.events[Math.floor(Math.random() * dest.events.length)];
+        SoundEngine.play('event');
+        showEventModal(dest, ev);
+      }
+    }
+
+    function freeNap() {
+      if (isBusy || hasOpenModal()) return;
+      if (state.energy >= state.maxEnergy) {
+        SoundEngine.play('click');
+        showToast('⚡ 小猫现在精力充沛，不需要打盹哦！');
+        return;
+      }
+
+      isBusy = true;
+      setActionButtonsDisabled(true);
+      SoundEngine.play('purr');
+      setCatState('nap');
+      setKittyBubble('“呼噜呼噜…阳光晒得毛茸茸暖洋洋的，打个小盹真舒服…”');
+
+      setTimeout(() => {
+        commitState(s => {
+          s.energy = Math.max(0, Math.min(s.maxEnergy, s.energy + 25));
+        });
+        setCatState('idle');
+        isBusy = false;
+        setActionButtonsDisabled(false);
+        showToast('🌿 草地小憩完成！体力恢复 +25 ⚡');
+      }, 1100);
+    }
+
+    function eatLocalFood() {
+      if (isBusy || hasOpenModal()) return;
+      if (state.energy >= state.maxEnergy && state.mood >= 100) {
+        SoundEngine.play('click');
+        showToast('😻 小猫已经吃得饱饱的，心情也是满分啦！');
+        return;
+      }
+      if (state.coins < 12) {
+        SoundEngine.play('click');
+        if (state.energy === 0 && state.coins === 0) {
+          showToast('🪙 金币为 0 暂不能买美食！点击【草地打盹】免费恢复 +25⚡ 即可去漫步赚金币~');
+        } else {
+          showToast('🪙 金币不足 12 枚，可以先免费【草地打盹】恢复体力再去漫步哦！');
+        }
+        return;
+      }
+
+      SoundEngine.play('meow');
+      const dest = getCurrentDest();
+      // 加短暂忙碌锁，避免快速连点重复扣金币
+      isBusy = true;
+      commitState(s => {
+        s.coins = Math.max(0, s.coins - 12);
+        s.energy = Math.max(0, Math.min(s.maxEnergy, s.energy + 100));
+        s.mood = Math.max(0, Math.min(100, s.mood + 12));
+      });
+      setActionButtonsDisabled(true);
+
+      setCatState('happy');
+      setTimeout(() => {
+        if (!isBusy) return;
+        isBusy = false;
+        setCatState('idle');
+        setActionButtonsDisabled(false);
+      }, 700);
+
+      setKittyBubble(dest.food.quote);
+      showToast(`${dest.food.emoji} 享用了【${dest.food.name}】！体力已回满，心情 +12`);
+    }
+
+    // ==================== 6. 全球航线图与弹窗交互 ====================
+    function openWorldMapModal() {
+      if (isBusy || hasOpenModal()) return;
+      SoundEngine.play('click');
+      renderWorldMap();
+      document.getElementById('modal-map').classList.remove('hidden');
+    }
+
+    function renderWorldMap() {
+      const routesLayer = document.getElementById('map-routes-layer');
+      const nodesLayer = document.getElementById('map-nodes-layer');
+      const current = getCurrentDest();
+
+      routesLayer.innerHTML = DESTINATIONS.filter(d => d.id !== current.id).map(target => `
+        <path d="M${current.mapPos.x},${current.mapPos.y} Q${(current.mapPos.x + target.mapPos.x)/2},${Math.min(current.mapPos.y, target.mapPos.y) - 35} ${target.mapPos.x},${target.mapPos.y}"
+          fill="none" stroke="#EF4444" stroke-width="2" class="flight-path" opacity="0.65" />
+      `).join('');
+
+      nodesLayer.innerHTML = DESTINATIONS.map(dest => {
+        const isCurrent = dest.id === state.currentDestId;
+        const unlocked = dest.landmarks.filter(l => state.unlockedLandmarks.includes(l.id)).length;
+        return `
+          <g transform="translate(${dest.mapPos.x}, ${dest.mapPos.y})" class="cursor-pointer" onclick="closeModal('modal-map'); selectDestination('${dest.id}');">
+            <circle r="${isCurrent ? 18 : 13}" fill="${isCurrent ? '#FBBF24' : '#FFFFFF'}" stroke="#43362B" stroke-width="2.5" />
+            <text y="5" text-anchor="middle" font-size="14">${dest.flag}</text>
+            <rect x="-26" y="16" width="52" height="16" rx="6" fill="#43362B" />
+            <text y="27" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#FFFFFF">${dest.shortName} ${unlocked}/${dest.landmarks.length}</text>
+          </g>
+        `;
+      }).join('');
+    }
+
+    function showPostcardModal(dest, landmark, isNew, coinReward = 0, moodReward = 0, isViewOnly = false) {
+      document.getElementById('pc-badge').textContent = isViewOnly
+        ? '📮 珍藏旅行明信片'
+        : (isNew ? '✨ 解锁新风景名胜！' : '📸 故地重游明信片');
+      document.getElementById('pc-country-tag').textContent = `${dest.flag} ${dest.shortName}`;
+
+      const artBox = document.getElementById('pc-art-box');
+      artBox.style.backgroundColor = landmark.bg;
+      artBox.innerHTML = `
+        <div class="text-center">
+          <div class="text-6xl mb-1 drop-shadow-sm">${landmark.emoji}</div>
+          <div class="text-[10px] font-black text-[#43362B]/75 tracking-widest uppercase">KITTY WORLD POSTCARD</div>
+        </div>
+      `;
+
+      document.getElementById('pc-title').textContent = landmark.name;
+      document.getElementById('pc-stamp-date').textContent = new Date().toLocaleDateString('zh-CN');
+      document.getElementById('pc-diary').textContent = `“${landmark.diary}”`;
+      document.getElementById('pc-trivia').textContent = landmark.trivia;
+
+      const rewardsEl = document.getElementById('pc-rewards');
+      if (isViewOnly) {
+        rewardsEl.innerHTML = `<span class="bg-sky-100 border border-[#43362B] px-3 py-1 rounded-full">已收录于《世界明信片手账》</span>`;
+      } else {
+        rewardsEl.innerHTML = `
+          <span class="bg-amber-100 border border-[#43362B] px-2.5 py-1 rounded-full">+${coinReward} 🪙</span>
+          <span class="bg-rose-100 border border-[#43362B] px-2.5 py-1 rounded-full">+${moodReward} 😻</span>
+        `;
+      }
+
+      document.getElementById('modal-postcard').classList.remove('hidden');
+    }
+
+    function viewPostcardDetail(landmarkId) {
+      SoundEngine.play('click');
+      for (const dest of DESTINATIONS) {
+        const lm = dest.landmarks.find(l => l.id === landmarkId);
+        if (lm) {
+          showPostcardModal(dest, lm, false, 0, 0, true);
+          return;
+        }
+      }
+    }
+
+    function showEventModal(dest, ev) {
+      document.getElementById('ev-location').textContent = `${dest.flag} ${ev.location}`;
+      document.getElementById('ev-emoji').textContent = ev.emoji;
+      document.getElementById('ev-title').textContent = ev.title;
+      document.getElementById('ev-desc').textContent = ev.desc;
+
+      const choicesEl = document.getElementById('ev-choices');
+      const outcomeBox = document.getElementById('ev-outcome-box');
+      choicesEl.classList.remove('hidden');
+      outcomeBox.classList.add('hidden');
+
+      choicesEl.innerHTML = ev.choices.map((ch, idx) => {
+        const canAfford = !ch.costCoins || state.coins >= ch.costCoins;
+        const costTag = ch.costCoins ? `<span class="text-xs bg-amber-100 border border-[#43362B] px-2 py-0.5 rounded-full ml-1 shrink-0">-${ch.costCoins} 🪙</span>` : '';
+        return `
+          <button ${canAfford ? '' : 'disabled'} onclick="handleEventChoice(${idx})"
+            class="sketch-btn bg-white hover:bg-amber-50 p-3 rounded-xl text-left text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
+            <span>👉 ${ch.text}</span>
+            ${costTag}
+          </button>
+        `;
+      }).join('');
+
+      window._activeEvent = { dest, ev, resolved: false };
+      document.getElementById('modal-event').classList.remove('hidden');
+    }
+
+    function handleEventChoice(choiceIdx) {
+      if (!window._activeEvent || window._activeEvent.resolved) return;
+      const { dest, ev } = window._activeEvent;
+      const ch = ev.choices[choiceIdx];
+      if (!ch) return;
+      if (ch.costCoins && state.coins < ch.costCoins) return;
+      window._activeEvent.resolved = true;
+
+      // 锁定当前选项按钮，防止连点
+      const choiceButtons = document.querySelectorAll('#ev-choices button');
+      choiceButtons.forEach(btn => { btn.disabled = true; });
+
+      SoundEngine.play('discover');
+
+      let extraBadge = '';
+      commitState(s => {
+        if (ch.costCoins) s.coins = Math.max(0, s.coins - ch.costCoins);
+        if (ch.deltaCoins) s.coins = Math.max(0, s.coins + ch.deltaCoins);
+        if (ch.deltaMood) s.mood = Math.max(0, Math.min(100, s.mood + ch.deltaMood));
+        if (ch.deltaEnergy) s.energy = Math.max(0, Math.min(s.maxEnergy, s.energy + ch.deltaEnergy));
+
+        if (ch.getSouvenir && dest.souvenir) {
+          if (!s.collectedSouvenirs.includes(dest.souvenir.id)) {
+            s.collectedSouvenirs.push(dest.souvenir.id);
+            extraBadge = `<div class="mt-2 inline-flex items-center gap-1.5 bg-amber-200 border border-[#43362B] px-2.5 py-1 rounded-lg text-xs font-black">🎒 获得限定纪念品：${dest.souvenir.emoji} ${dest.souvenir.name}</div>`;
+          } else {
+            s.coins = Math.max(0, s.coins + 20);
+            extraBadge = `<div class="mt-2 inline-flex items-center gap-1.5 bg-amber-100 border border-[#43362B] px-2.5 py-1 rounded-lg text-xs font-bold">🪙 已有该纪念品，折算为 +20 小鱼干金币！</div>`;
+          }
+        }
+      });
+
+      setKittyBubble(`“${ch.result}”`);
+
+      document.getElementById('ev-choices').classList.add('hidden');
+      const outcomeBox = document.getElementById('ev-outcome-box');
+      document.getElementById('ev-outcome-text').innerHTML = `${ch.result}${extraBadge}`;
+      outcomeBox.classList.remove('hidden');
+    }
+
+    function openCollectionModal(tab = 'postcards') {
+      if (isBusy || hasOpenModal()) return;
+      SoundEngine.play('click');
+      switchCollectionTab(tab);
+      document.getElementById('modal-collection').classList.remove('hidden');
+    }
+
+    function switchCollectionTab(tab) {
+      currentCollectionTab = tab;
+      document.getElementById('col-pc-count').textContent = state.unlockedLandmarks.length;
+      document.getElementById('col-sv-count').textContent = state.collectedSouvenirs.length;
+
+      document.getElementById('tab-postcards').className = `sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black ${
+        tab === 'postcards' ? 'bg-amber-300' : 'bg-white'
+      }`;
+      document.getElementById('tab-souvenirs').className = `sketch-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black ${
+        tab === 'souvenirs' ? 'bg-amber-300' : 'bg-white'
+      }`;
+
+      const contentEl = document.getElementById('collection-content');
+
+      if (tab === 'postcards') {
+        const cards = [];
+        DESTINATIONS.forEach(dest => {
+          dest.landmarks.forEach(lm => {
+            const unlocked = state.unlockedLandmarks.includes(lm.id);
+            cards.push(`
+              <div onclick="${unlocked ? `closeModal('modal-collection'); viewPostcardDetail('${lm.id}')` : ''}"
+                class="p-3 rounded-xl border-2 border-[#43362B] flex items-center gap-3 transition ${
+                  unlocked ? 'bg-white hover:bg-amber-50 cursor-pointer' : 'bg-stone-100 opacity-65'
+                }">
+                <div class="w-12 h-12 rounded-xl border border-[#43362B] flex items-center justify-center text-2xl shrink-0"
+                  style="background-color: ${unlocked ? lm.bg : '#E5E7EB'}">
+                  ${unlocked ? lm.emoji : '🔒'}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="font-black text-xs sm:text-sm truncate">${unlocked ? lm.name : '未探索景点'}</span>
+                    <span class="text-xs shrink-0">${dest.flag}</span>
+                  </div>
+                  <p class="text-[11px] text-[#7D6E60] line-clamp-2 mt-0.5">
+                    ${unlocked ? lm.diary : `前往【${dest.shortName}】漫步探索即可解锁此明信片。`}
+                  </p>
+                </div>
+              </div>
+            `);
+          });
+        });
+        contentEl.innerHTML = cards.join('');
+      } else {
+        contentEl.innerHTML = DESTINATIONS.map(dest => {
+          const sv = dest.souvenir;
+          const owned = state.collectedSouvenirs.includes(sv.id);
+          return `
+            <div class="p-3 rounded-xl border-2 border-[#43362B] flex items-center gap-3 ${
+              owned ? 'bg-amber-50' : 'bg-stone-100 opacity-65'
+            }">
+              <div class="w-12 h-12 rounded-xl bg-white border border-[#43362B] flex items-center justify-center text-2xl shrink-0">
+                ${owned ? sv.emoji : '❓'}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-black text-xs sm:text-sm">${owned ? sv.name : '神秘地域特产'}</span>
+                  <span class="text-xs">${dest.flag} ${dest.shortName}</span>
+                </div>
+                <p class="text-[11px] text-[#6B5D4F] mt-0.5">
+                  ${owned ? sv.desc : `在${dest.shortName}触发奇遇事件有机会获得当地纪念品！`}
+                </p>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function closeEventModal() {
+      if (window._activeEvent) window._activeEvent.resolved = true;
+      closeModal('modal-event');
+    }
+
+    function closeModal(id) {
+      SoundEngine.play('click');
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function handleResetSave(btn) {
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = '再次点击确认清空手账';
+        setTimeout(() => {
+          btn.dataset.armed = 'false';
+          btn.textContent = '重置旅行存档';
+        }, 3000);
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_KEY);
+      state = sanitizeState({ ...DEFAULT_STATE });
+      saveState();
+      btn.dataset.armed = 'false';
+      btn.textContent = '重置旅行存档';
+      closeModal('modal-collection');
+      initGame();
+      showToast('🔄 旅行手账已重置，重新出发吧！');
+    }
+
+    // ==================== 7. 启动游戏 ====================
+    function initGame() {
+      // 统计数字统一由数据计算，避免新增目的地时遗漏硬编码
+      const contAll = document.getElementById('cont-all-count');
+      if (contAll) contAll.textContent = DESTINATIONS.length;
+      const pcTotal = document.getElementById('col-pc-total');
+      if (pcTotal) pcTotal.textContent = TOTAL_LANDMARKS;
+      const svTotal = document.getElementById('col-sv-total');
+      if (svTotal) svTotal.textContent = DESTINATIONS.length;
+      renderAll(false);
+    }
+
+    window.addEventListener('DOMContentLoaded', initGame);
+  </script>
+</body>
+</html>
