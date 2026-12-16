@@ -28,6 +28,8 @@ INDEX = ROOT / "index.html"
 README = ROOT / "README.md"
 
 RESULTS: list[tuple[str, bool, str]] = []
+# 进程内所有已启动的本地静态服务器，供 main 的 finally 统一回收（正常路径会自行关闭并移除）
+SERVERS: list = []
 
 
 def check(name: str, ok: bool, detail="") -> bool:
@@ -116,7 +118,6 @@ def static_checks() -> None:
 # --------------------------------------------------------------------------
 SEED_JS = """
 (() => {
-  const orig = Math.random;
   let s = 0x2f6e2b1;
   Math.random = () => {
     s |= 0; s = (s + 0x6D2B79F5) | 0;
@@ -124,7 +125,6 @@ SEED_JS = """
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  window.__origRandom = orig;
 })();
 """
 
@@ -152,6 +152,8 @@ def browser_checks(headed: bool, shots_dir: Path | None) -> None:
     handler = functools.partial(Quiet, directory=str(ROOT))
     httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
     port = httpd.server_address[1]
+    base_url = f"http://127.0.0.1:{port}/index.html"
+    SERVERS.append(httpd)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
     console_msgs: list[tuple[str, str]] = []
@@ -168,7 +170,6 @@ def browser_checks(headed: bool, shots_dir: Path | None) -> None:
                 continue
         if browser is None:
             check("启动浏览器", False, "Chrome 与 Playwright Chromium 均不可用")
-            httpd.shutdown()
             return
 
         ctx = browser.new_context(
@@ -184,7 +185,7 @@ def browser_checks(headed: bool, shots_dir: Path | None) -> None:
         page.on("request", lambda req: requests.append(req.url))
 
         section("首屏与数据规模")
-        page.goto(f"http://127.0.0.1:{port}/index.html", wait_until="networkidle")
+        page.goto(base_url, wait_until="networkidle")
         page.wait_for_timeout(500)
         shot(page, "01-home-full.png")
         init = page.evaluate(
@@ -194,7 +195,6 @@ def browser_checks(headed: bool, shots_dir: Path | None) -> None:
                 landmarks: d.landmarks.length,
                 events: d.events.length,
                 giftChoices: d.events.filter(e => e.choices.some(c => c.getSouvenir)).length,
-                firstChoiceGift: d.events.some(e => e.choices[0] && e.choices[0].getSouvenir),
                 uniqueIds: new Set(d.events.map(e => e.id)).size === d.events.length,
               })),
               destCount: DESTINATIONS.length,
@@ -282,15 +282,21 @@ def browser_checks(headed: bool, shots_dir: Path | None) -> None:
                 if not seen_event:
                     shot(page, "04-event.png")
                 seen_event = True
-                # 始终选非纪念品选项，避免漫步循环里意外拿到纪念品重置保底计数
+                # 选第一个「可点且不带 getSouvenir」的选项：既避免漫步循环里意外拿到纪念品重置保底，
+                # 也避免选中因金币不足（costCoins）而被禁用的按钮导致点击落空
                 page.evaluate(
                     """() => {
                       const ev = window._activeEvent && window._activeEvent.ev;
-                      const idx = ev ? ev.choices.findIndex(c => !c.getSouvenir) : 0;
-                      document.querySelectorAll('#ev-choices button')[Math.max(0, idx)].click();
+                      const btns = [...document.querySelectorAll('#ev-choices button')];
+                      let target = null;
+                      if (ev) {
+                        const idx = ev.choices.findIndex((c, k) => !c.getSouvenir && btns[k] && !btns[k].disabled);
+                        if (idx >= 0) target = btns[idx];
+                      }
+                      if (target) target.click();
                     }"""
                 )
-                page.wait_for_timeout(200)
+                page.wait_for_selector("#modal-event #ev-outcome-box:not(.hidden) button", timeout=5000)
                 page.click("#modal-event #ev-outcome-box button")
             page.wait_for_timeout(250)
             if seen_postcard and seen_event:
@@ -344,6 +350,46 @@ def browser_checks(headed: bool, shots_dir: Path | None) -> None:
         )
         check("Esc 关闭弹窗并把焦点归还给触发按钮", esc["hidden"] and esc["restored"], esc)
 
+        section("美食与打盹数值")
+        meal = page.evaluate(
+            """() => {
+              commitState(s => { s.coins = 50; s.energy = 10; s.mood = 50; s.slot = 0; s.day = 1; });
+              eatLocalFood();
+              return { coins: state.coins, energy: state.energy, mood: state.mood, slot: state.slot, day: state.day };
+            }"""
+        )
+        check("美食：-12 金币、体力回满、+12 心情、耗 1 时段",
+              meal == {"coins": 38, "energy": 100, "mood": 62, "slot": 1, "day": 1}, meal)
+        page.wait_for_timeout(800)  # 等 eatLocalFood 的 700ms 忙碌锁释放
+        nap = page.evaluate(
+            """() => {
+              commitState(s => { s.energy = 30; s.mood = 60; s.slot = 1; s.day = 1; });
+              freeNap();
+              return new Promise(res => setTimeout(() => res({
+                energy: state.energy, mood: state.mood, slot: state.slot, day: state.day, coins: state.coins,
+              }), 1400));
+            }"""
+        )
+        check("打盹：+25 体力、-3 心情、耗 1 时段、不花金币、未跨天",
+              nap == {"energy": 55, "mood": 57, "slot": 2, "day": 1, "coins": 38}, nap)
+
+        section("天气对漫步路费的影响")
+        weather = page.evaluate(
+            """() => {
+              const read = id => {
+                commitState(s => { s.weatherId = id; });
+                return { cost: getWalkCost(), text: document.getElementById('btn-explore-cost').textContent };
+              };
+              const sunny = read('sunny'), rain = read('rain'), snow = read('snow');
+              commitState(s => { s.weatherId = 'sunny'; });
+              return { sunny, rain, snow };
+            }"""
+        )
+        check("晴天 15 / 细雨 18 / 飘雪 20 体力，且按钮文案同步刷新",
+              weather["sunny"]["cost"] == 15 and weather["rain"]["cost"] == 18 and weather["snow"]["cost"] == 20
+              and "-15" in weather["sunny"]["text"] and "-18" in weather["rain"]["text"] and "-20" in weather["snow"]["text"],
+              weather)
+
         section("时段 / 跨天结算")
         roll = page.evaluate(
             """() => {
@@ -394,6 +440,40 @@ def browser_checks(headed: bool, shots_dir: Path | None) -> None:
         )
         check("当前国纪念品已拥有时不触发保底，计数保留在 10", (not suppressed["isGift"]) and suppressed["pity"] == 10, suppressed)
 
+        section("奇遇抽取：优先未见")
+        unseen = page.evaluate(
+            """() => {
+              commitState(s => {
+                s.seenEvents = []; s.pity = 0; s.currentDestId = 'china';
+                s.unlockedLandmarks = []; s.energy = 100; s.mood = 90;
+              });
+              const dest = getCurrentDest();
+              const orig = Math.random;
+              Math.random = () => 0.999; // 0.999 > 发现率上限 0.95，必定走奇遇分支
+              const ids = [];
+              try {
+                for (let i = 0; i < 6; i++) {
+                  resolveExploration(dest, { wasTired: false, newDay: false, weather: getWeather() });
+                  ids.push(window._activeEvent && window._activeEvent.ev ? window._activeEvent.ev.id : null);
+                  if (!document.getElementById('modal-event').classList.contains('hidden')) closeEventModal();
+                }
+              } finally {
+                Math.random = orig;
+              }
+              return {
+                ids,
+                seenCount: state.seenEvents.length,
+                eventCount: dest.events.length,
+                eventIds: dest.events.map(e => e.id),
+              };
+            }"""
+        )
+        first_five = unseen["ids"][:5]
+        check("同一目的地连续 6 次奇遇：前 5 次各不相同且覆盖全部 5 个事件，第 6 次才允许复读，已见记录同步为 5",
+              len(set(first_five)) == 5 and sorted(first_five) == sorted(unseen["eventIds"])
+              and unseen["ids"][5] in set(first_five) and unseen["seenCount"] == 5,
+              unseen)
+
         section("渲染性能与移动端")
         perf = page.evaluate(
             """() => {
@@ -410,6 +490,93 @@ def browser_checks(headed: bool, shots_dir: Path | None) -> None:
         mobile = page.evaluate("() => ({overflowX: document.documentElement.scrollWidth > window.innerWidth})")
         check("390px 移动端无横向溢出", mobile["overflowX"] is False, mobile)
 
+        section("存档迁移（v1 / v2 -> v3）")
+        mig_ctx = browser.new_context(viewport={"width": 900, "height": 700}, locale="zh-CN")
+        mig_page = mig_ctx.new_page()
+        mig_page.goto(base_url, wait_until="networkidle")
+        mig_page.wait_for_timeout(300)
+        mig_page.evaluate(
+            """() => {
+              localStorage.clear();
+              localStorage.setItem('kitty_world_tour_v1', JSON.stringify({
+                energy: 42, mood: 66, coins: 33, currentDestId: 'japan',
+                soundEnabled: false, unlockedLandmarks: ['not_a_real_id'],
+              }));
+            }"""
+        )
+        mig_page.reload(wait_until="networkidle")
+        mig_page.wait_for_timeout(300)
+        v1 = mig_page.evaluate(
+            """() => ({
+              energy: state.energy, mood: state.mood, coins: state.coins, dest: state.currentDestId,
+              sound: state.soundEnabled, unlocked: state.unlockedLandmarks.slice(), seen: state.seenEvents.length,
+              pity: state.pity, day: state.day, slot: state.slot, weather: state.weatherId, walks: state.totalWalks,
+              version: state.schemaVersion, written: !!localStorage.getItem('kitty_world_tour_v3'),
+            })"""
+        )
+        check("v1 存档迁移：保留有效字段、回填 v3 新字段、过滤非法景点 id 并写入 v3",
+              v1 == {"energy": 42, "mood": 66, "coins": 33, "dest": "japan", "sound": False, "unlocked": [], "seen": 0,
+                     "pity": 0, "day": 1, "slot": 0, "weather": "sunny", "walks": 0, "version": 3, "written": True}, v1)
+
+        valid_lm = mig_page.evaluate("() => DESTINATIONS[0].landmarks[0].id")
+        mig_page.evaluate(
+            """(lm) => {
+              localStorage.clear();
+              localStorage.setItem('kitty_world_tour_v2', JSON.stringify({
+                energy: 999, mood: -5, coins: -1, currentDestId: 'atlantis',
+                unlockedLandmarks: [lm, 'fake', lm],
+                collectedSouvenirs: ['sv_cn', 'fake', 'sv_cn'],
+                seenEvents: ['fake_event'],
+                pity: 99, weatherId: 'storm', day: 0, slot: 9,
+              }));
+            }""",
+            valid_lm,
+        )
+        mig_page.reload(wait_until="networkidle")
+        mig_page.wait_for_timeout(300)
+        v2 = mig_page.evaluate(
+            """() => ({
+              energy: state.energy, mood: state.mood, coins: state.coins, dest: state.currentDestId,
+              unlocked: state.unlockedLandmarks.slice(), souvenirs: state.collectedSouvenirs.slice(),
+              seen: state.seenEvents.slice(), pity: state.pity, weather: state.weatherId, day: state.day, slot: state.slot,
+            })"""
+        )
+        check("v2 存档迁移：数值夹取、非法/重复 id 过滤、旧版新增字段重置（保底 0 / 第 1 天清晨 / 晴朗 / 步数 0）",
+              v2 == {"energy": 100, "mood": 0, "coins": 0, "dest": "china", "unlocked": [valid_lm], "souvenirs": ["sv_cn"],
+                     "seen": [], "pity": 0, "weather": "sunny", "day": 1, "slot": 0}, v2)
+
+        mig_page.evaluate(
+            """() => {
+              localStorage.clear();
+              localStorage.setItem('kitty_world_tour_v3', '{bad json');
+              localStorage.setItem('kitty_world_tour_v1', JSON.stringify({ coins: 66 }));
+            }"""
+        )
+        mig_page.reload(wait_until="networkidle")
+        mig_page.wait_for_timeout(300)
+        v3_bad = mig_page.evaluate("() => ({coins: state.coins, version: state.schemaVersion})")
+        mig_ctx.close()
+        check("v3 存档损坏时回退读取旧键 v1 并重建 v3", v3_bad == {"coins": 66, "version": 3}, v3_bad)
+
+        section("file:// 直接打开与存档重载")
+        fpage = ctx.new_page()
+        ferrs: list[str] = []
+        fpage.on("pageerror", lambda err: ferrs.append(str(err)[:300]))
+        fpage.goto(INDEX.as_uri(), wait_until="load")
+        fpage.wait_for_timeout(450)
+        f_init = fpage.evaluate(
+            "() => ({title: document.title, svg: document.querySelectorAll('svg.flag-icon').length, energy: document.getElementById('stat-energy').textContent})"
+        )
+        fpage.evaluate("() => commitState(s => { s.coins = 77; })")
+        fpage.reload(wait_until="load")
+        fpage.wait_for_timeout(350)
+        f_reload = fpage.evaluate("() => ({coins: state.coins, version: state.schemaVersion})")
+        fpage.close()
+        check("file:// 直接打开可运行（标题、国旗、首屏状态正常；金币改 77 后重载读回）",
+              "Kitty World Tour" in f_init["title"] and f_init["svg"] >= 10 and f_init["energy"] == "100/100"
+              and f_reload == {"coins": 77, "version": 3} and not ferrs,
+              {"init": f_init, "reload": f_reload, "errs": ferrs[:2]})
+
         section("运行期清洁度")
         external = [u for u in requests if not u.startswith(f"http://127.0.0.1:{port}")]
         bad_console = [m for m in console_msgs if m[0] in ("error", "warning")]
@@ -420,6 +587,9 @@ def browser_checks(headed: bool, shots_dir: Path | None) -> None:
         browser.close()
 
     httpd.shutdown()
+    httpd.server_close()
+    if httpd in SERVERS:
+        SERVERS.remove(httpd)
 
 
 def main() -> int:
@@ -433,6 +603,15 @@ def main() -> int:
         browser_checks(args.headed, Path(args.shots) if args.shots else None)
     except Exception as exc:  # noqa: BLE001 —— 浏览器流程中途断掉也记为失败项而不是直接抛出
         check("浏览器流程完整执行", False, f"{type(exc).__name__}: {str(exc).splitlines()[0][:200]}")
+    finally:
+        # 异常路径下兜底回收本地静态服务器（正常路径 browser_checks 已关闭并移出列表）
+        for srv in list(SERVERS):
+            try:
+                srv.shutdown()
+                srv.server_close()
+            except Exception:
+                pass
+        SERVERS.clear()
 
     failed = [r for r in RESULTS if not r[1]]
     print("\n" + "=" * 56)

@@ -1,6 +1,6 @@
 # 小猫环游世界 · Kitty World Tour
 
-单文件网页小游戏：陪一只戴草帽的旅行小猫环游世界，收集 24 处风景名胜明信片与 8 件地域纪念品。手账剪贴簿风格，全部画面由内联 SVG 与 CSS 动画绘制，零构建、零外部请求（样式已预编译内联，字体走系统字体栈，国旗为内联 SVG）。
+单文件网页小游戏：陪一只戴草帽的旅行小猫环游世界，收集 24 处风景名胜明信片与 8 件地域纪念品。手账剪贴簿风格，全部画面由内联 SVG 与 CSS 动画绘制，运行时免构建（样式已预编译内联，字体走系统字体栈，国旗为内联 SVG），零外部请求。
 
 ## 玩法
 
@@ -30,7 +30,7 @@
 - 字体：使用系统中文字体栈（PingFang SC / Microsoft YaHei / Noto Sans CJK 等），不再请求 Google Fonts。
 - 国旗：8 国内联 SVG 旗子，不依赖系统国旗 emoji 字体（Windows Chrome 下不再退化成 `CN` 字母）。
 - 存档写入浏览器 `localStorage`（键 `kitty_world_tour_v3`，Schema v3），支持从 `kitty_world_tour_v2` / `kitty_world_tour_v1` 自动迁移并逐字段校验。
-- 回归校验：`python scripts/verify.py`（需 `pip install playwright`，优先用本机 Chrome）会先做源码静态检查（零外链、旧文案、常量、README 一致性等），再用无头浏览器跑完整流程（数据规模、航线图键盘操作、漫步产出明信片与奇遇、手账导出 PNG、跨天结算、第 10 次漫步保底边界、`commitState` 不重建场景、移动端无溢出、零外部请求与零控制台告警），全部通过退出码 0；加 `--shots <目录>` 可同时保存关键界面截图。
+- 回归校验：`python scripts/verify.py`（需 `pip install playwright`，优先用本机 Chrome，没有则先 `python -m playwright install chromium` 安装自带 Chromium）会先做源码静态检查（零外链、旧文案、常量、README 一致性等），再用无头浏览器跑完整流程（数据规模、航线图键盘操作、漫步产出明信片与奇遇、奇遇优先未见、手账导出 PNG、跨天结算、美食与打盹数值、天气对路费的影响、v1/v2 存档迁移、第 10 次漫步保底边界、`commitState` 不重建场景、移动端无溢出、`file://` 直接打开与存档重载、零外部请求与零控制台告警），全部通过退出码 0；加 `--shots <目录>` 可同时保存关键界面截图，加 `--headed` 用有头模式运行。
 
 ## 文件结构
 
